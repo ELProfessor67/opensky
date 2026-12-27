@@ -13,7 +13,7 @@ This guide describes **Opensky 0.9.18**.
 - [Everything at a glance](#everything-at-a-glance)
 - [What happens when you ask for something](#what-happens-when-you-ask-for-something)
 - Getting started: [Setup](#setup) · [Your AI](#your-ai) · [Permissions](#permissions)
-- Every day: [The bar](#the-bar) · [Voice](#voice) · [Built-in commands](#built-in-commands) · [Seeing the screen](#seeing-the-screen) · [Clicking and typing](#clicking-and-typing) · [Asking first](#asking-first) · [Stopping and taking over](#stopping-and-taking-over)
+- Every day: [The bar](#the-bar) · [Voice](#voice) · [Your phone](#your-phone) · [Built-in commands](#built-in-commands) · [Seeing the screen](#seeing-the-screen) · [Clicking and typing](#clicking-and-typing) · [Asking first](#asking-first) · [Stopping and taking over](#stopping-and-taking-over)
 - More ways to use it: [Pointing things out](#pointing-things-out) · [Numbers](#numbers) · [Workflows](#workflows) · [Screenshots and recordings](#screenshots-and-recordings) · [Command line](#command-line)
 - Around it: [Settings](#settings) · [Menus, shortcut and login](#menus-shortcut-and-login) · [When something is off](#when-something-is-off) · [Updates](#updates) · [Languages](#languages)
 - Behind it: [Privacy and data](#privacy-and-data) · [Windows, Mac and Linux](#windows-mac-and-linux) · [How the app is put together](#how-the-app-is-put-together) · [Testing and releasing](#testing-and-releasing)
@@ -77,6 +77,7 @@ Some topics have their own document, and this guide links to it instead of repea
 | [API keys and your own server](#your-ai) | ✅ | ✅ | ✅ | |
 | [Live conversation](#your-ai) | ✅ | ✅ | ✅ | Google, OpenAI and OpenRouter keys |
 | [Speech included in the app](#voice) | ✅ | 🟡 | ➖ | On Linux, [add Whisper](docs/local.md#add-voice-with-whisper) or let the AI hear you |
+| [Your phone](#your-phone) | 🟡 | 🟡 | 🟡 | Android only. Tested with a made-up phone. Still needs a try with real phones and networks. Not on niri or Sway |
 | [Built-in commands](#built-in-commands) | ✅ | ✅ | ✅ | niri and Sway only have four |
 | [Its own pointer](#clicking-and-typing) | ✅ | ✅ | ➖ | On Linux it moves your real pointer, once your hand rests. On Windows 10 its pointer blinks |
 | [Asking first](#asking-first) | ✅ | ✅ | ✅ | |
@@ -373,6 +374,8 @@ Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a M
 | Paused | You typed, or opened the bar, while it worked | **Carry on** or Stop. To ask for something else, type it or open the bar again |
 | Recording | You asked it to record the screen | Time’s up or Stop |
 | Done | It worked and there’s nothing to add | 2 seconds later |
+| Speaking | **Spoken replies** is on, and the AI has an answer, a question or a finished task | It has said it, or you stop it |
+| Hearing this computer | You asked about a video or a call, and **Hear what this computer plays** is on | Up to 30 seconds, or you stop it |
 | Reply | There’s an answer to read | You ask something else or choose **Close** to clear the finished reply and hide the bar |
 
 ### Rules
@@ -402,6 +405,16 @@ Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a M
 <td align="center" width="33%"><img src="design/screens/bar-reply.jpg" width="280" alt="Reply"><br>Reply<br><code>bar-reply</code></td>
 </tr>
 <tr>
+<td align="center" width="33%"><img src="design/screens/bar-speaking.jpg" width="280" alt="Speaking"><br>Speaking<br><code>bar-speaking</code></td>
+<td align="center" width="33%"><img src="design/screens/bar-question.jpg" width="280" alt="Asks back"><br>Asks back<br><code>bar-question</code></td>
+<td align="center" width="33%"><img src="design/screens/bar-mute.jpg" width="280" alt="Couldn’t say it"><br>Couldn’t say it<br><code>bar-mute</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/bar-sound-off.jpg" width="280" alt="Can’t hear the computer"><br>Can’t hear the computer<br><code>bar-sound-off</code></td>
+<td align="center" width="33%"><img src="design/screens/bar-sound.jpg" width="280" alt="Hearing the computer"><br>Hearing the computer<br><code>bar-sound</code></td>
+<td align="center" width="33%"><img src="design/screens/bar-sound-silent.jpg" width="280" alt="Nothing was playing"><br>Nothing was playing<br><code>bar-sound-silent</code></td>
+</tr>
+<tr>
 <td align="center" width="33%"><img src="design/screens/bar-long.jpg" width="280" alt="Long reply"><br>Long reply<br><code>bar-long</code></td>
 <td align="center" width="33%"><img src="design/screens/bar-paused.jpg" width="280" alt="Paused"><br>Paused<br><code>bar-paused</code></td>
 <td align="center" width="33%"><img src="design/screens/bar-missed.jpg" width="280" alt="Didn’t catch that"><br>Didn’t catch that<br><code>bar-missed</code></td>
@@ -419,7 +432,14 @@ On Linux, setup checks for Whisper on this computer. It checks again when you re
 | Who hears you | When |
 | --- | --- |
 | Only your computer | The normal way on a Mac and on Windows, with ChatGPT, any key or your own server |
+| OpenRouter and the company that runs the speech model | Only with an OpenRouter key, after you pick a model in **Settings → Voice → Speech to text** |
 | The AI | In a live conversation. Also with ChatGPT when **Turn speech into text on this computer** is off, or with OpenRouter on Linux when the model understands speech |
+
+**Choosing a speech model.** With an OpenRouter key, **Speech to text** lists OpenRouter’s speech models. It uses the same key as your AI, and OpenRouter charges for it. Opensky sends what you said after half a second of quiet, so the words are usually there when your 1.2 seconds are over. A whole built-in command runs as soon as its words arrive. If you go on talking, it sends the request again, up to three times in all, and only the last one counts. If you chose a language that isn’t Chinese, Japanese or Korean, a clip that comes back mostly in those scripts counts as noise. While a task is running, it also sends the beginning of a sound, to find out sooner whether you said something. Your AI still only gets the words. Spoken answers to Opensky’s own questions stay with Whisper on this computer. Switching to another company’s AI or removing the key ends the choice.
+
+**Spoken replies.** With an OpenRouter key and no live conversation, Opensky can say its answers, tell you when a task is finished and ask when it can’t tell what you mean. Pick a voice model in **Settings → Voice → Spoken replies**. The ones that count the most languages come first. The count comes from OpenRouter’s description, so listen before you rely on a language. ElevenLabs models with a choice of languages are told the one from Settings. Other models find it in the text or the voice. If the AI has written its first sentences, their sound is fetched while it finishes, but nothing plays before the answer is complete. **Hear this voice** plays a short sentence. If you were talking before, Opensky listens again once it’s done. Built-in commands such as “scroll down” aren’t spoken. A long answer is spoken for up to 1,200 letters, and all of it stays in the bar.
+
+**Hearing a video or a call.** On Windows with an OpenRouter key and no live conversation, you can ask about what this computer plays, such as “What are they saying in this video?” If **Settings → Voice → Hear what this computer plays** is off, Opensky says that it can’t hear it and offers **Turn on**. Then it listens from that moment, so it can’t say what was played before. It hears every app at once, also the other people in a call, so tell them if you use it there. The sound becomes text where your speech does: at OpenRouter if you picked a speech model, otherwise on this computer. The AI at OpenRouter gets the words. It finds the language by itself. Music without words can’t be described. The choice ends when you connect another company’s AI or remove the key, and when you pick a speech model at OpenRouter for the first time, because the sound then goes somewhere new. With **One window only**, it isn’t available.
 
 **Why it feels quick.** Opensky starts turning your words into text during the short pause at the end of your sentence. If you keep talking, it throws that away and waits. A built-in command such as “Scroll down” can run in [about a quarter of a second](docs/fast-voice.md).
 
@@ -442,9 +462,9 @@ When detecting the start of a local request, Opensky limits how much a short noi
 | Rule | What must stay true |
 | --- | --- |
 | **VOICE-1** | **Settings → Voice** always says who hears you. If it isn’t only your computer, Opensky names the company. |
-| **VOICE-2** | If speech is turned into text here and that fails, voice stops. Your sound is never sent to an AI instead. An expired local transcript or model reply can’t start an action, even if it arrives after the deadline. |
+| **VOICE-2** | If speech is turned into text here and that fails, voice stops. Your sound is never sent to an AI instead. The same goes for a speech model you picked at OpenRouter: Opensky says so and offers this computer, but never switches by itself or sends the clip again. An expired transcript or model reply can’t start an action, even if it arrives after the deadline. |
 | **VOICE-3** | Opening the bar starts listening. Hiding it, opening Settings or opening setup stops listening and sharing the screen. You can turn the first part off. |
-| **VOICE-4** | When an AI hears you directly, opening the bar doesn’t start listening, unless you turned that on yourself. |
+| **VOICE-4** | When an AI hears you directly, or a speech model at OpenRouter does, opening the bar doesn’t start listening, unless you turned that on yourself. |
 | **VOICE-5** | Opening at login never turns on the microphone. |
 | **VOICE-6** | Opensky never saves your voice. |
 | **VOICE-7** | If it didn’t catch what you said, it lets you try again. It doesn’t guess. A short noise without words isn’t a request, so nothing is said about it. An AI gets the words as they were recognized, and is told that one of them can be misheard. |
@@ -452,10 +472,16 @@ When detecting the start of a local request, Opensky limits how much a short noi
 | **VOICE-9** | Voice is never the only way. Anything you can say, you can type. |
 | **VOICE-10** | While you pause in the middle of a request, the bar keeps listening and Stop stays in reach. Nothing goes to an AI until the pause is over. A live voice connection hears you the whole time, and decides by itself when you’re done. |
 | **VOICE-11** | Releasing the screen after a request leaves the microphone alone, even if it’s still starting. If the cancelled request was still opening the screen, the next request can start immediately. A late screen belongs only to the cancelled request and is released. Stop releases both the screen and the microphone. |
-| **VOICE-12** | A final, standalone local voice command to stop ends the current session without a new picture, model request or desktop action. A partial transcript, typed message or late result from an older turn cannot trigger it. |
+| **VOICE-12** | A final, standalone voice command that was turned into text to stop ends the current session without a new picture, model request or desktop action. A partial transcript, typed message or late result from an older turn cannot trigger it. |
 | **VOICE-13** | When speech is turned into text on your computer, only recognized words interrupt a request that’s under way. No new step starts until it’s clear whether a sound was speech. A sound that’s only half read isn’t clear yet. If a noise goes on without words, the work goes on too. If that can’t be found out, the request stops and the bar says why. **Stop** and Esc never wait for that. |
 | **VOICE-14** | On **Automatic**, you can change languages from one request to the next. The languages your computer is set to only decide when it isn’t clear which one you spoke. A language chosen in Settings is always the one that’s used. |
 | **VOICE-15** | One spoken request can last up to 2 minutes. If you’re still talking then, Opensky sends what it has. The rest isn’t used until you pause, so it can’t cancel your request. **Stop** and Esc always work. |
+| **VOICE-16** | Nothing is sent to a speech model at OpenRouter until somebody picks one. The page names OpenRouter, the company that runs the model if there’s only one, and that it costs money. |
+| **VOICE-17** | Replies are only spoken after somebody picks a voice model at OpenRouter. The words are always in the bar too, and a failure says so there. **Stop**, Esc, the shortcut, typing in the bar and a new request end the voice at once. |
+| **VOICE-18** | While Opensky speaks, nothing the microphone picks up is used. Questions that need **Allow**, and problems, are never spoken, so its own voice can’t approve anything. |
+| **VOICE-19** | The microphone is for your voice. Opensky asks the system to take out what any app on this computer plays, and tells the AI that it can’t hear that sound unless you allow VOICE-20. Not every microphone and system can do this fully, so headphones still help in a loud room. |
+| **VOICE-20** | Opensky hears what this computer plays only on Windows with an OpenRouter key and no live conversation, only while **Hear what this computer plays** is on, and only when the AI asks for it to answer you. It’s off at first, and only a click turns it on. Each time lasts up to 30 seconds, at most twice per request. The bar says so the whole time, and Stop ends it at once. Nothing from before is kept, and the sound is never saved. |
+| **VOICE-21** | The AI gets those words marked as something the computer played, not as your request. While Opensky hears the computer, nothing from the microphone is used. If nothing plays, nothing is sent and the bar says so. |
 
 ### Screens
 
@@ -466,12 +492,93 @@ When detecting the start of a local request, Opensky limits how much a short noi
 <td align="center" width="33%"><img src="design/screens/settings-voice-google.jpg" width="280" alt="Voice with a live conversation"><br>Voice with a live conversation<br><code>settings-voice-google</code></td>
 </tr>
 <tr>
+<td align="center" width="33%"><img src="design/screens/settings-voice-openrouter.jpg" width="280" alt="Voice with an OpenRouter key"><br>Voice with an OpenRouter key<br><code>settings-voice-openrouter</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-speech.jpg" width="280" alt="Speech to text"><br>Speech to text<br><code>settings-speech</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-speech-away.jpg" width="280" alt="Speech to text by OpenRouter"><br>Speech to text by OpenRouter<br><code>settings-speech-away</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-speech-off.jpg" width="280" alt="Speech models didn’t load"><br>Speech models didn’t load<br><code>settings-speech-off</code></td>
+<td align="center" width="33%"><img src="design/screens/off-speech.jpg" width="280" alt="OpenRouter couldn’t hear them"><br>OpenRouter couldn’t hear them<br><code>off-speech</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-voice-sound.jpg" width="280" alt="Hearing this computer is on"><br>Hearing this computer is on<br><code>settings-voice-sound</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-speak.jpg" width="280" alt="Spoken replies"><br>Spoken replies<br><code>settings-speak</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-speak-on.jpg" width="280" alt="Spoken replies by OpenRouter"><br>Spoken replies by OpenRouter<br><code>settings-speak-on</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-speak-voices.jpg" width="280" alt="Choose a voice"><br>Choose a voice<br><code>settings-speak-voices</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-speak-off.jpg" width="280" alt="Voice models didn’t load"><br>Voice models didn’t load<br><code>settings-speak-off</code></td>
+</tr>
+<tr>
 <td align="center" width="33%"><img src="design/screens/settings-language.jpg" width="280" alt="Language"><br>Language<br><code>settings-language</code></td>
 <td align="center" width="33%"><img src="design/screens/off-mic-later.jpg" width="280" alt="Microphone turned off later"><br>Microphone turned off later<br><code>off-mic-later</code></td>
 </tr>
 </table>
 
-**Code and tests.** [audio.js](app/audio.js) reads the microphone, [speech.js](app/speech.js) notices where a sentence starts and ends, and [whisper.js](app/whisper.js) runs the speech program. [local-services.js](app/local-services.js) talks to it. Tests: [whisper](test/whisper.test.js), [early transcription](test/early-transcription.test.js), [local services](test/local-services.test.js). [check-voice.js](scripts/check-voice.js) measures how well it hears spoken requests in a quiet and a noisy room.
+**Code and tests.** [audio.js](app/audio.js) reads the microphone, [speech.js](app/speech.js) notices where a sentence starts and ends, and [whisper.js](app/whisper.js) runs the speech program. [local-services.js](app/local-services.js) talks to it. [router-speech.js](app/router-speech.js) talks to OpenRouter’s speech models. [router-voice.js](app/router-voice.js) gets the spoken replies and [speaker.js](app/speaker.js) plays them. [computer-sound.js](app/computer-sound.js) hears what this computer plays, and [hear-tool.js](app/hear-tool.js) is what the AI can ask for. Tests: [computer sound](test/computer-sound.test.js), [spoken replies](test/router-voice.test.js), [OpenRouter speech](test/router-speech.test.js), [whisper](test/whisper.test.js), [early transcription](test/early-transcription.test.js), [local services](test/local-services.test.js). [check-voice.js](scripts/check-voice.js) measures how well it hears spoken requests in a quiet and a noisy room.
+
+## Your phone
+
+An [Android app](android/README.md) makes your phone the microphone, the speaker and a window onto your screen. Open **Settings → Phone → Add a phone**, scan the code and choose **Allow**. After that the phone stays in the list, and one click on it connects again while the app is open on the phone. You can also connect from the phone.
+
+| On the phone | What it does |
+| --- | --- |
+| **Mute** | Nothing you say reaches the computer. People around you can talk |
+| **Voice on** | Turns Opensky’s voice off or on, on the phone only |
+| **Screen** | Shows the screen Opensky is using, live, at up to 30 pictures a second. On a slow network it gets less sharp instead of less smooth |
+| **Stop** | The same as Stop in the bar |
+| The big button | Listens again |
+
+If both are on the same network, they talk directly there. The phone asks a relay only if that doesn’t work within 2.5 seconds, and leaves it again as soon as the network does. Otherwise they connect over the internet. The phone says which one it is. Some mobile networks and company networks don’t let two devices reach each other directly. Then it can’t connect, unless you run [your own TURN server](android/README.md#connecting-over-the-internet), such as Cloudflare’s.
+
+### Rules
+
+| Rule | What must stay true |
+| --- | --- |
+| **PHONE-1** | A phone gets in only after someone clicks **Allow** on this computer. The code works once, for two minutes, and both screens show the same four digits. |
+| **PHONE-2** | While a phone is connected, this computer’s microphone stays off and Opensky’s voice comes out of the phone. The bar shows the phone’s name while it listens. |
+| **PHONE-3** | When the phone goes away, the task stops and this computer’s microphone stays off until someone turns it on here. |
+| **PHONE-4** | The phone shows the same question as the computer, and either one can answer. **Allow** on the phone works only after all of the question was seen. Paying, deleting, running commands and anything else that needs a hand can only be refused there. |
+| **PHONE-5** | The phone can watch the screen and can’t touch it. **Phone can watch the screen** turns that off. One window only shows the phone just that window. |
+| **PHONE-6** | Everything the two say to each other is sealed with a key that only they have. A relay can’t read, change or repeat it. |
+| **PHONE-7** | Without a phone in the list or a code on screen, nothing listens on the network and no relay is contacted. |
+| **PHONE-8** | One phone at a time. Removing a phone deletes its key, and it needs a new code to come back. |
+
+### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-phone.jpg" width="280" alt="Add a phone"><br>Add a phone<br><code>settings-phone</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-phone-ask.jpg" width="280" alt="A phone wants in"><br>A phone wants in<br><code>settings-phone-ask</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-phone-list.jpg" width="280" alt="Your phones"><br>Your phones<br><code>settings-phone-list</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-phone-on.jpg" width="280" alt="Phone connected"><br>Phone connected<br><code>settings-phone-on</code></td>
+<td align="center" width="33%"><img src="design/screens/bar-phone.jpg" width="280" alt="Listening through the phone"><br>Listening through the phone<br><code>bar-phone</code></td>
+<td align="center" width="33%"><img src="design/screens/bar-phone-lost.jpg" width="280" alt="The phone went away"><br>The phone went away<br><code>bar-phone-lost</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/phone-scan.jpg" width="280" alt="Scan the code"><br>Scan the code<br><code>phone-scan</code></td>
+<td align="center" width="33%"><img src="design/screens/phone-off.jpg" width="280" alt="Camera off"><br>Camera off<br><code>phone-off</code></td>
+<td align="center" width="33%"><img src="design/screens/phone-wait.jpg" width="280" alt="Waiting for a click"><br>Waiting for a click<br><code>phone-wait</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/phone-refused.jpg" width="280" alt="Not let in"><br>Not let in<br><code>phone-refused</code></td>
+<td align="center" width="33%"><img src="design/screens/phone-list.jpg" width="280" alt="Your computers"><br>Your computers<br><code>phone-list</code></td>
+<td align="center" width="33%"><img src="design/screens/phone-talk.jpg" width="280" alt="Talking"><br>Talking<br><code>phone-talk</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/phone-muted.jpg" width="280" alt="Muted"><br>Muted<br><code>phone-muted</code></td>
+<td align="center" width="33%"><img src="design/screens/phone-screen.jpg" width="280" alt="Live screen"><br>Live screen<br><code>phone-screen</code></td>
+<td align="center" width="33%"><img src="design/screens/phone-ask.jpg" width="280" alt="A question"><br>A question<br><code>phone-ask</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/phone-pay.jpg" width="280" alt="A payment"><br>A payment<br><code>phone-pay</code></td>
+<td align="center" width="33%"><img src="design/screens/phone-lost.jpg" width="280" alt="Connection lost"><br>Connection lost<br><code>phone-lost</code></td>
+</tr>
+</table>
+
+**Code and tests.** Everything in [app/phone](app/phone), [phone-link.js](app/phone-link.js) for sound and picture, and [android](android) for the app. Tests: [phone](test/phone.test.js), the [smoke test](scripts/smoke-phone.js) with a made-up phone, and the Android app’s own tests, which talk to this code.
 
 ## Built-in commands
 
@@ -930,6 +1037,7 @@ Settings open inside the bar, one page at a time. If you move the bar to a short
 | **Ask before** | [When Opensky asks](#asking-first) | Only when it matters |
 | **Access** | [Each permission](#permissions), and one test for all of them | |
 | **Shortcut** | The keys that open Opensky | Ctrl + Space |
+| **Phone** | [Phones](#your-phone) that may use this computer, and whether they can watch the screen | None. Watching is on once you add one |
 | **Show Opensky in** | Menu bar or tray, Dock or taskbar, or both | Both |
 | **Open at login** | Whether it starts with your computer | Off |
 | **More → What you can say** | Nothing. It’s a list to try | |
@@ -1137,7 +1245,13 @@ There are four different things here, and it helps to keep them apart.
 | The private AI on this computer | Nobody | |
 | ChatGPT | OpenAI | Your words and pictures of your screen. Your voice only if local transcription is off and the model accepts audio |
 | An API key | That company, and for OpenRouter, Vercel and TrustedRouter also the company behind the model | Your words, the recent conversation and pictures of your screen |
+| A speech model at OpenRouter | OpenRouter and the company that runs the model | A sound clip of each spoken request, and the language you chose |
+| **Hear what this computer plays** | OpenRouter and the company behind the AI. With a speech model at OpenRouter, also the company that runs it | The words of up to 30 seconds of sound when you ask about it. With a speech model at OpenRouter, also the sound |
+| A voice model at OpenRouter | OpenRouter and the company that runs the model | The replies it says out loud, and the voice you chose |
 | A live conversation | That company, and for OpenRouter also Google | Your voice and your screen, until you stop |
+| [Your phone](#your-phone) | Your phone | Opensky’s voice, what the bar says, questions, and your screen while you watch it |
+| | Cloudflare, or your own TURN server, if you set one up and no direct way works | The encrypted sound and picture, which it can’t open, and your IP address |
+| | A public relay, and Cloudflare and Google | Your IP address. The relay also passes on sealed messages it can’t read |
 | Your own server | That server | Your words, the recent conversation and pictures of your screen |
 | Downloads and updates | Hugging Face, npm or GitHub | Your IP address |
 
@@ -1147,7 +1261,7 @@ Opensky keeps these in its own folder.
 
 | File | What’s in it |
 | --- | --- |
-| `preferences.json` | Your settings and instructions as plain text, and your keys, encrypted. Changes are written to a private temporary file in the same folder, and flushed to the disk, before replacing the saved copy. A failed write or a power cut leaves the previous or the new settings intact. |
+| `preferences.json` | Your settings and instructions as plain text, and your keys, encrypted. Phones you added are in there too, with an encrypted key each. Changes are written to a private temporary file in the same folder, and flushed to the disk, before replacing the saved copy. A failed write or a power cut leaves the previous or the new settings intact. |
 | `workflows.json` | Your workflows, as plain text |
 | `models/` | The private AI, if you downloaded it |
 | `connector/` | Codex and its desktop tool host for ChatGPT. If an older copy lacks the host, choose ChatGPT in setup to add it from the verified package. |
@@ -1245,7 +1359,8 @@ flowchart LR
 | Understanding a request | [commands.js](app/commands.js), [shortcuts.js](app/shortcuts.js), [phrases.json](app/phrases.json), [languages.js](app/languages.js), [conversation.js](app/conversation.js), [workflows.js](app/workflows.js) |
 | Checks, questions and numbers | Everything in [app/controls](app/controls) |
 | Mouse, keyboard and screen | [native.js](app/native.js), [pointer.js](app/pointer.js), [input-guard.js](app/input-guard.js), [paste.js](app/paste.js), [share.js](app/share.js), [linux.js](app/linux.js), [input-method.js](app/input-method.js), [gnome.js](app/gnome.js), [wayland.js](app/wayland.js), [windows-apps.js](app/windows-apps.js) |
-| Voice | [audio.js](app/audio.js), [speech.js](app/speech.js), [whisper.js](app/whisper.js), [local-services.js](app/local-services.js) |
+| Voice | [audio.js](app/audio.js), [speech.js](app/speech.js), [whisper.js](app/whisper.js), [local-services.js](app/local-services.js), [router-speech.js](app/router-speech.js), [router-voice.js](app/router-voice.js), [speaker.js](app/speaker.js) |
+| Your phone | Everything in [app/phone](app/phone), [phone-link.js](app/phone-link.js). The Android app is in [android](android) |
 | Choosing an AI | [ai.js](app/ai.js), [providers.js](app/providers.js), [connections.js](app/connections.js), [connector.js](app/connector.js), [on-device.js](app/on-device.js), [download.js](app/download.js), [certificates.js](app/certificates.js), [proxy.js](app/proxy.js), [gateway-url.js](app/gateway-url.js) |
 | ChatGPT | [codex.js](app/codex.js) |
 | API keys and your own server | [chat-completions.js](app/chat-completions.js) and [chat-stream.js](app/chat-stream.js) are shared. Then [openai.js](app/openai.js), also for Google without live, [openrouter.js](app/openrouter.js), [vercel.js](app/vercel.js), also for your own server, [deepseek.js](app/deepseek.js), [trustedrouter.js](app/trustedrouter.js) |

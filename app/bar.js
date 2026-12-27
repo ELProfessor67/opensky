@@ -5,6 +5,15 @@ const closeReply = $("close-reply");
 let practice = "";
 const lastBarButton = () => ($("go").hidden ? $("gear") : $("go"));
 const wave = new Wave($("wave"));
+const phoneLink = new PhoneLink({
+  send: (message) => sky.send("phoneLink", message),
+  // Its voice has nowhere to go any more.
+  lost: () => speaker.stop(),
+});
+const speaker = new Speaker(undefined, (context) => phoneLink.output(context));
+const computerSound = new ComputerSound();
+// The answer that is being said, and how it ends.
+let aloud;
 closeReply.append(draw("close"));
 $("go").append(draw("mic"));
 $("stop").append(draw("stop"));
@@ -43,7 +52,7 @@ function wantedWidth() {
   // Pointing at the bar shows Settings in the field's room. Growing from the
   // center would move the microphone out from under the pointer.
   if (mode === "idle" && (!hint || input.value)) return input.value ? 320 : 240;
-  if (mode === "listening" && !said) return 190;
+  if (mode === "listening" && !shownWords()) return 190;
   const style = getComputedStyle(input);
   measure.font = style.font || style.fontSize + " sans-serif";
   const extra = { listening: 180, paused: 88 + $("carry").offsetWidth };
@@ -51,7 +60,8 @@ function wantedWidth() {
     400,
     Math.max(
       220,
-      Math.ceil(measure.measureText(said || hint).width) + (extra[mode] || 118),
+      Math.ceil(measure.measureText(shownWords() || hint).width) +
+        (extra[mode] || 118),
     ),
   );
 }
@@ -80,14 +90,36 @@ function setRoom() {
 setRoom();
 screen.addEventListener?.("change", fit);
 
+// While the phone is the microphone, the bar says so.
+const shownWords = () =>
+  said || (mode === "listening" && prefs?.phones?.connected) || "";
+// The phone shows what the bar shows. It's only to read, like the bar itself.
+let told;
+function tellPhone() {
+  if (!phoneLink.up) return (told = undefined);
+  const sheet = $("sheet");
+  const reply = sheet.hidden
+    ? ""
+    : [...sheet.querySelectorAll(".reply, .sh, .sp2, .tip")]
+        .map((node) => node.innerText ?? node.textContent)
+        .join("\n");
+  const state = { t: "state", mode, said: said || hint, reply, voice };
+  const text = JSON.stringify(state);
+  if (text === told) return;
+  told = text;
+  sky.send("phoneLink", { ...state, call: phoneLink.now.call });
+}
 function announce(text) {
   if ($("live").textContent !== text) $("live").textContent = text;
 }
 function refresh() {
+  tellPhone();
   const typed = !!input.value.trim();
   const idle = mode === "idle";
   const running =
-    voice || busy || ["listening", "working", "waiting"].includes(mode);
+    voice ||
+    busy ||
+    ["listening", "working", "waiting", "speaking"].includes(mode);
   const recording = mode === "recording";
   panel.classList.toggle(
     "wide",
@@ -107,8 +139,8 @@ function refresh() {
   closeReply.hidden = !!lesson || !hasReply || !idle || running;
   closeReply.title = tr("Close");
   closeReply.setAttribute("aria-label", closeReply.title);
-  $("words").hidden = idle || (mode === "listening" && !said);
-  $("words").textContent = said;
+  $("words").hidden = idle || (mode === "listening" && !shownWords());
+  $("words").textContent = shownWords();
   $("rec").hidden = !recording;
   $("wave").hidden = mode !== "listening";
   $("gear").hidden = !idle || !!prefs?.wayland;
@@ -117,7 +149,7 @@ function refresh() {
   $("gear").title = tr(open ? "Close" : "Settings");
   $("gear").setAttribute("aria-label", $("gear").title);
   $("carry").hidden = mode !== "paused";
-  $("mark").hidden = !["working", "done"].includes(mode);
+  $("mark").hidden = !["working", "speaking", "done"].includes(mode);
   $("mark").className = "st " + (mode === "done" ? "ok" : "go");
   $("stop").hidden = !(running || recording || lesson);
   // Typing works without a microphone. The button then sends what's written.
@@ -142,7 +174,7 @@ function show(next, text = "") {
   mode = next;
   said = text;
   hint = "";
-  if (!["idle", "listening"].includes(next)) closeSheet();
+  if (!["idle", "listening", "speaking"].includes(next)) closeSheet();
   announce(next === "listening" ? tr("Listening") : text);
   refresh();
 }
@@ -306,8 +338,28 @@ function fail(e) {
     right: { label: tr("OK"), act: "dismiss" },
   });
 }
-function finish({ kind, text, notice: problem }) {
+// The words stay in the sheet while the main process has them said.
+function sayReply(answer) {
+  show("speaking", tr("Speaking"));
+  showReply(answer.text);
+  announce(withoutMarks(answer.text));
+  aloud = answer;
+}
+function endSpeaking(problem) {
+  const answer = aloud;
+  aloud = undefined;
+  if (!answer || mode !== "speaking") return;
+  if (answer.kind === "done" && !problem) return finish(answer);
+  show(voice ? "listening" : "idle");
+  if (!problem) return;
+  $("sheet").append(tip(problem, "warn"));
+  announce(problem);
+  fit();
+}
+function finish({ kind, text, notice: problem, aloud: speaks }) {
   clearTimeout(startErrorTimer);
+  aloud = undefined;
+  if (speaks) return sayReply({ kind, text });
   if (kind === "notice") return notice(problem);
   if (kind === "paused") return show("paused", text);
   if (kind === "missed" && !text) return show(voice ? "listening" : "idle");
@@ -365,6 +417,9 @@ function releaseDisplay() {
 }
 function reset() {
   version++;
+  speaker.stop();
+  computerSound.stop();
+  aloud = undefined;
   releaseDisplay();
   clearTimeout(audioTimer);
   context?.close();
@@ -388,9 +443,19 @@ async function startVoice(automatic, trialId) {
   if (v !== version || !session) return;
   voice = true;
   show("listening");
-  const mic = await navigator.mediaDevices.getUserMedia({
-    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-  });
+  // A video or a call can come out of the speakers next to the microphone.
+  // “all” takes out what any app on this computer plays, so that it isn't taken
+  // for a request. It's a wish: without it, the browser does what it can.
+  // With a phone connected, this computer's own microphone stays off.
+  const mic = session.phone
+    ? phoneLink.microphone()
+    : await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: "all",
+          noiseSuppression: true,
+        },
+      });
   if (v !== version) {
     mic.getTracks().forEach((t) => t.stop());
     return;
@@ -512,7 +577,9 @@ async function listenOnOpen() {
 // Typing instead of speaking goes into the bar and stops listening.
 function typeInstead(e) {
   const paused = mode === "paused";
-  if (!waiting && !paused && !(mode === "listening" && !said)) return;
+  const speaking = mode === "speaking";
+  if (!waiting && !paused && !speaking && !(mode === "listening" && !said))
+    return;
   if (e.metaKey || e.ctrlKey || e.altKey || [...e.key].length !== 1) return;
   if (e.key === " " && e.target.closest?.("button")) return;
   e.preventDefault();
@@ -870,6 +937,24 @@ sky.on("ui", async (name, data) => {
     case "record":
       record(data);
       break;
+    case "phone":
+      if (data.t === "show") {
+        if (!$("settings").hidden) closeSettings();
+        break;
+      }
+      await phoneLink.take(data);
+      refresh();
+      break;
+    case "play":
+      sky.send("played", data.id, await speaker.play(data.sound));
+      break;
+    case "hush":
+      speaker.stop();
+      endSpeaking();
+      break;
+    case "spoken":
+      endSpeaking(data);
+      break;
     case "end":
       finish(data);
       break;
@@ -901,6 +986,7 @@ sky.on("ui", async (name, data) => {
       releaseDisplay();
       break;
     case "cancel":
+      computerSound.stop();
       captureEpoch++;
       pendingFrame?.finish();
       // Keep a ready stream for this voice session. A pending open belongs
@@ -913,7 +999,9 @@ sky.on("ui", async (name, data) => {
         sky.send(
           "result",
           data.id,
-          await media(data.kind, data.arg, data.fresh, data.windowOnly),
+          data.kind === "sound"
+            ? await computerSound.hear(data.arg)
+            : await media(data.kind, data.arg, data.fresh, data.windowOnly),
         );
       } catch (e) {
         sky.send("result", data.id, null, e.message);

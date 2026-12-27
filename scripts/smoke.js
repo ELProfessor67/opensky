@@ -37,6 +37,12 @@ app.getPreferredSystemLanguages = () => ["en-US"];
 delete process.env.OPENAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
 delete process.env.DEEPSEEK_API_KEY;
+// A phone is simulated on this computer, so no relay is asked.
+process.env.OPENSKY_PHONE_RELAYS = process.env.OPENSKY_PHONE_STUN = "";
+delete process.env.OPENSKY_CLOUDFLARE_TURN_SECRET;
+delete process.env.OPENSKY_TURN_PASSWORD;
+require("../app/phone/meeting").Nearby.host = "127.0.0.1";
+const phones = require("./smoke-phone").watch();
 process.env.OPENSKY_CUSTOM_API_KEY = "synthetic-gateway-key";
 process.env.OPENSKY_CUSTOM_BASE_URL = "https://gateway.example.com/team/v1/";
 delete process.env.OPENROUTER_API_KEY;
@@ -127,6 +133,39 @@ const thinking = { turn: null };
     }
   };
 }
+// While an answer is set, OpenRouter gives it without looking at anything.
+const answering = { text: "" };
+{
+  const router = require("../app/openrouter");
+  const answers = (Client) =>
+    class extends Client {
+      async ask(...args) {
+        if (!answering.text) return super.ask(...args);
+        this.status("Thinking…");
+        if (answering.hear) {
+          const { signal } = (this.turn = new AbortController());
+          try {
+            answering.heard = await this.hear(5, signal);
+          } catch (error) {
+            if (!signal.aborted) this.error(error.message);
+            return;
+          }
+          if (signal.aborted || !answering.heard) return;
+        }
+        this.done(answering.text);
+      }
+    };
+  router.OpenRouterText = answers(router.OpenRouterText);
+  router.OpenRouterSpeech = answers(router.OpenRouterSpeech);
+}
+// What a step didn't expect stays on this computer. A real client would send a
+// picture of the screen.
+const onlyHere = (request) => (address, options) => {
+  const { hostname } = new URL(address);
+  if (!["127.0.0.1", "localhost"].includes(hostname))
+    throw Error("The smoke test doesn’t contact " + hostname);
+  return request(address, options);
+};
 // Keys are checked here without contacting any service.
 const keys = { refuse: "", seen: [] };
 Object.assign(require("../app/connections"), {
@@ -326,6 +365,7 @@ app
       "switch",
       "voice",
       "language",
+      "phone",
       "ask",
       "access",
       "shortcut",
@@ -653,6 +693,293 @@ app
       assert(await run("!" + row("Open at login")));
       console.log("Start at login needs an installed app on this platform");
     }
+
+    // A speech model at OpenRouter is a choice, and listening on its own ends
+    // with it. A list that doesn't load offers another try.
+    {
+      const originalFetch = global.fetch;
+      const { voice } = await prefs();
+      let online = false;
+      global.fetch = async (address, ...rest) => {
+        if (!String(address).endsWith("/audio/transcriptions/models"))
+          return onlyHere(originalFetch)(address, ...rest);
+        if (!online) throw Error("fetch failed");
+        return Response.json({
+          data: ["GPT-4o Mini Transcribe", "Whisper 1"].map((name) => ({
+            id: "openai/" + name.toLowerCase().replaceAll(" ", "-"),
+            name: "OpenAI: " + name,
+            endpoints: [{ provider_name: "OpenAI" }],
+          })),
+        });
+      };
+      try {
+        await run('sky.invoke("set", "voice", true)');
+        await run('sky.invoke("set", "autoListen", true)');
+        await open("voice");
+        await run(row("Speech to text") + ".click()");
+        await check('page === "speech"');
+        await check('panel.innerText.includes("Couldn’t load the models")');
+        online = true;
+        await run(
+          '[...$("settings").querySelectorAll(".btn")].find((b) => b.textContent === "Try again").click()',
+        );
+        const model = row("GPT-4o Mini Transcribe");
+        await check(`!!${model}`);
+        await run(`${model}.click()`);
+        await check('prefs.hears === "router"');
+        await check(
+          'panel.innerText.includes("Your voice goes to OpenRouter and OpenAI")',
+        );
+        if (process.env.SKY_TEST_IMAGES)
+          fs.writeFileSync(
+            require("node:path").join(
+              process.env.SKY_TEST_IMAGES,
+              "speech.png",
+            ),
+            (await bar.webContents.capturePage()).toPNG(),
+          );
+        assert.equal(saved().routerSpeech, "openai/gpt-4o-mini-transcribe");
+        assert.equal((await prefs()).autoListen, false);
+        await open("voice");
+        await check(
+          'panel.innerText.includes("GPT-4o Mini Transcribe. Your voice goes to OpenRouter.")',
+        );
+        await run('sky.invoke("set", "routerSpeech", "")');
+        await check('prefs.hears !== "router"');
+        await run(`sky.invoke("set", "voice", ${voice})`);
+      } finally {
+        global.fetch = originalFetch;
+      }
+      console.log("Choosing a speech model at OpenRouter passed");
+    }
+
+    // Replies are spoken once somebody picked a voice model. The words stay in
+    // the bar, Stop ends the voice, and a failure says so below them.
+    {
+      const originalFetch = global.fetch;
+      const said = [];
+      let seconds = 0.2,
+        status = 200;
+      // Silence, so nobody hears the test.
+      const silence = () =>
+        Buffer.from(
+          require("../app/speech")
+            .wave(Buffer.alloc(48000 * seconds), 24000)
+            .split(",")[1],
+          "base64",
+        );
+      global.fetch = async (address, options) => {
+        if (String(address).endsWith("/audio/speech/models"))
+          return Response.json({
+            data: [
+              {
+                id: "elevenlabs/eleven-flash-v2.5",
+                name: "ElevenLabs: Eleven Flash v2.5",
+                description: "It supports 32 languages.",
+                endpoints: [{ provider_name: "ElevenLabs" }],
+                output_modalities: [
+                  {
+                    type: "speech",
+                    supported_parameters: {
+                      voice: { values: ["george", "sarah"] },
+                      response_format: { values: ["mp3", "pcm"] },
+                    },
+                  },
+                ],
+              },
+            ],
+          });
+        if (!String(address).endsWith("/audio/speech"))
+          return onlyHere(originalFetch)(address, options);
+        said.push(JSON.parse(options.body));
+        return new Response(status === 200 ? silence() : "no", {
+          status,
+          headers: { "content-type": "audio/mpeg" },
+        });
+      };
+      const picture = async (name) => {
+        if (!process.env.SKY_TEST_IMAGES) return;
+        await wait(500);
+        fs.writeFileSync(
+          require("node:path").join(process.env.SKY_TEST_IMAGES, name + ".png"),
+          (await bar.webContents.capturePage()).toPNG(),
+        );
+      };
+      const request = async (text) => {
+        answering.text = text;
+        await run('sky.send("command", "What changed in my budget?")');
+      };
+      try {
+        await open("voice");
+        await run(row("Spoken replies") + ".click()");
+        await check(`!!${row("Eleven Flash v2.5")}`);
+        assert.equal(saved().spokenModel, undefined);
+        await run(row("Eleven Flash v2.5") + ".click()");
+        await check(
+          'panel.innerText.includes("What Opensky says goes to OpenRouter and ElevenLabs")',
+        );
+        await picture("speak");
+        await run(row("Voice") + ".click()");
+        await check(`page === "voices" && !!${row("Sarah")}`);
+        await run(row("Sarah") + ".click()");
+        await check('prefs.spokenVoice === "sarah"');
+        assert.equal(saved().spokenVoice, "sarah");
+        await run(
+          '[...$("settings").querySelectorAll(".btn")].find((b) => b.textContent === "Hear this voice").click()',
+        );
+        await until(() => said.length === 1, "the chosen voice");
+        assert.equal(said[0].voice, "sarah");
+        await check('$("settings").innerText.includes("Hear this voice")');
+        await picture("voices");
+        await run("closeSettings()");
+
+        const answer = "You’re $205 over this month, mostly on groceries.";
+        seconds = 1;
+        await request(answer);
+        await check('mode === "speaking" && !$("stop").hidden');
+        assert(
+          await run(`$("sheet").innerText.includes(${JSON.stringify(answer)})`),
+        );
+        await picture("speaking");
+        await check('mode === "idle"');
+        assert(
+          await run(`$("sheet").innerText.includes(${JSON.stringify(answer)})`),
+        );
+        assert.deepEqual([said.length, said[1].input], [2, answer]);
+
+        seconds = 30;
+        await request(answer);
+        await check('mode === "speaking" && speaker.turn?.until > 0');
+        await run('$("stop").click()');
+        await check('mode === "idle" && !speaker.turn');
+        assert(await run('$("sheet").innerText.includes("groceries")'));
+
+        status = 402;
+        await request(answer);
+        await check(
+          'mode === "idle" && $("sheet").innerText.includes("Couldn’t say this out loud. OpenRouter needs more credits.")',
+        );
+        await picture("mute");
+        const before = said.length;
+        await run('sky.invoke("set", "spokenModel", "")');
+        assert.equal(saved().spokenVoice, undefined);
+        await request(answer);
+        await check('mode === "idle" && $("sheet").innerText.includes("$205")');
+        assert.equal(said.length, before);
+      } finally {
+        global.fetch = originalFetch;
+        answering.text = "";
+        await run('sky.send("stop"); closeSheet(); refresh()');
+      }
+      console.log("Spoken replies passed");
+    }
+
+    // The sound here is made up. Nothing this computer plays is heard.
+    if (process.platform === "win32") {
+      const originalFetch = global.fetch;
+      const sent = [];
+      global.fetch = async (address, options) => {
+        if (!String(address).endsWith("/audio/transcriptions"))
+          return onlyHere(originalFetch)(address, options);
+        sent.push(JSON.parse(options.body));
+        return Response.json({ text: "Tea is grown in the hills." });
+      };
+      const picture = async (name) => {
+        if (!process.env.SKY_TEST_IMAGES) return;
+        await wait(500);
+        fs.writeFileSync(
+          require("node:path").join(process.env.SKY_TEST_IMAGES, name + ".png"),
+          (await bar.webContents.capturePage()).toPNG(),
+        );
+      };
+      const press = (label) =>
+        run(
+          `[...$("sheet").querySelectorAll(".btn")].find((b) => b.textContent === ${JSON.stringify(label)}).click()`,
+        );
+      const level = (gain) =>
+        run(`{
+          const context = new AudioContext();
+          const tone = context.createOscillator();
+          const volume = context.createGain();
+          const out = context.createMediaStreamDestination();
+          volume.gain.value = ${gain};
+          tone.connect(volume).connect(out);
+          tone.start();
+          computerSound.share = async () => out.stream;
+          true;
+        }`);
+      try {
+        await run(
+          `sky.invoke("set", "routerSpeech", "openai/gpt-4o-mini-transcribe")`,
+        );
+        answering.text = "It’s about tea.";
+        answering.hear = true;
+        await level(0.3);
+        await run('sky.send("command", "What is this video about?")');
+        await check(
+          '$("sheet").innerText.includes("I can’t hear what this computer plays")',
+        );
+        await picture("sound-off");
+        // The bar's page can't open the sound by itself.
+        assert.equal(
+          await run(
+            'new ComputerSound().share({ video: true, audio: true }).then((s) => (s.getTracks().forEach((t) => t.stop()), "open"), () => "refused")',
+          ),
+          "refused",
+        );
+        assert.equal(sent.length, 0);
+        await press("Turn on");
+        await check('mode === "working" && said === "Hearing this computer"');
+        assert(await run('!$("stop").hidden'));
+        await picture("sound");
+        await check('$("sheet").innerText.includes("It’s about tea.")');
+        assert.equal(saved().hearComputer, true);
+        assert.equal(sent.length, 1);
+        assert(answering.heard.includes("Tea is grown"));
+        await open("voice");
+        await check(
+          'panel.innerText.includes("Only when you ask about it, for up to 30 seconds. The sound goes to OpenRouter.")',
+        );
+        await picture("sound-settings");
+        await run("closeSettings()");
+
+        await level(0);
+        await run('sky.send("command", "What is this video about?")');
+        await check('$("sheet").innerText.includes("Nothing was playing")');
+        await picture("sound-silent");
+        assert.equal(sent.length, 1);
+
+        await level(0.3);
+        await press("Try again");
+        await check('mode === "working" && said === "Hearing this computer"');
+        await run('$("stop").click()');
+        await check('mode === "idle" && !computerSound.turn');
+        assert.equal(sent.length, 1);
+      } finally {
+        global.fetch = originalFetch;
+        answering.text = "";
+        answering.hear = false;
+        await run(
+          'sky.send("stop"); closeSheet(); refresh(); void (computerSound.share = new ComputerSound().share)',
+        );
+        await run('sky.invoke("set", "hearComputer", false)');
+        await run('sky.invoke("set", "routerSpeech", "")');
+      }
+      console.log("Hearing what this computer plays passed");
+    }
+
+    await require("./smoke-phone")({
+      phones,
+      bar,
+      run,
+      check,
+      open,
+      row,
+      until,
+      onlyHere,
+      answering,
+      saved,
+    });
 
     // Switching opens setup at that step. The connection that worked stays
     // until the new one does.

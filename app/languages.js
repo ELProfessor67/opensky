@@ -44,6 +44,20 @@ function whisperLanguage(value) {
   const token = aliases[base] || base;
   return whisperCodes.has(token) ? token : null;
 }
+// A speech model sometimes writes noise or a word it didn't get as Chinese,
+// Japanese or Korean, even when it was told the language.
+const eastAsian = new Set(["zh", "yue", "ja", "ko"]);
+function strayScript(text, language) {
+  const id = languageCode(language);
+  if (id === "auto" || eastAsian.has(id.split("-")[0])) return false;
+  const letters = text.match(/\p{L}/gu) ?? [];
+  const stray = letters.filter((letter) =>
+    /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(
+      letter,
+    ),
+  );
+  return stray.length * 2 > letters.length;
+}
 function languageInstructions(value) {
   const id = languageCode(value);
   const rule =
@@ -161,6 +175,7 @@ function languageCatalog() {
 module.exports = {
   languageCatalog,
   languageInstructions,
+  strayScript,
   languageCode,
   whisperLanguage,
   withoutTrailingPunctuation,

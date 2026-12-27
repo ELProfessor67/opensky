@@ -59,7 +59,11 @@ const variables = {
 // environment inherited by helpers, browsers and other apps we start.
 function takeProviderEnvironment(env) {
   const settings = Object.create(null);
-  const names = new Set(Object.values(variables));
+  const names = new Set([
+    ...Object.values(variables),
+    "OPENSKY_TURN_PASSWORD",
+    "OPENSKY_CLOUDFLARE_TURN_SECRET",
+  ]);
   for (const name of [...names, "OPENSKY_CUSTOM_BASE_URL", "OPENSKY_MODEL"]) {
     if (env[name] !== undefined) settings[name] = env[name];
   }

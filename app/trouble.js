@@ -33,7 +33,12 @@ const unseen =
 const silent =
   /^(?:Gemini Live (?:stopped|timed out|refused|is temporarily)|OpenAI Realtime (?:refused|is temporarily)|Codex (?:disconnected|timed out)|.+ returned 5\d\d\.$)/;
 
+// The words never arrived. That says nothing about the AI.
+const unheard =
+  /^OpenRouter (?:couldn’t turn speech into text|took more than (?:\{seconds\}|\d+) seconds to turn speech)/;
+
 function kind(message, connection) {
+  if (unheard.test(message)) return "unheard";
   if (unusable.test(message)) return "unusable";
   if (impossible.test(message)) return "impossible";
   if (unseen.test(message)) return "unseen";
@@ -115,6 +120,12 @@ function trouble(message, { connection, platform, tr, original = message }) {
       text: original,
       left: dismiss("Type instead"),
       right: { label: "Settings", act: "settings", page: "voice" },
+    },
+    unheard: {
+      title: "Couldn’t hear you through OpenRouter",
+      text: "Nothing was done. You can still type.",
+      left: { label: "Use {computer}", act: "settings", page: "speech" },
+      right: { label: "Try again", act: "listen" },
     },
     microphone: {
       title: "Opensky can’t hear you",
@@ -240,7 +251,7 @@ function trouble(message, { connection, platform, tr, original = message }) {
   };
   const page = pages[id];
   const values = { service, computer };
-  const button = (b) => b && { ...b, label: tr(b.label) };
+  const button = (b) => b && { ...b, label: tr(b.label, values) };
   return {
     id,
     title: tr(page.title, values),

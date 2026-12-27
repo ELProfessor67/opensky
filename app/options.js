@@ -1,5 +1,7 @@
 const { languageCode } = require("./languages");
 const { pointerMode } = require("./input-guard");
+const { speechModel } = require("./router-speech");
+const { voiceName } = require("./router-voice");
 
 // Settings apply one at a time, as soon as someone changes them. Each has its
 // own check, so a window can't store anything else.
@@ -8,6 +10,14 @@ const options = {
   voice: flag,
   autoListen: flag,
   localVoice: flag,
+  // Empty means that this computer does it.
+  routerSpeech: (value) => value === "" || speechModel(value),
+  // Empty means that replies are only written.
+  spokenModel: (value) => value === "" || speechModel(value),
+  spokenVoice: voiceName,
+  hearComputer: flag,
+  // Whether a connected phone may watch the screen.
+  phoneScreen: flag,
   slow: flag,
   shareControls: flag,
   oneWindow: flag,

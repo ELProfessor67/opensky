@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A computer on the same network has no certificate. What is said to it is
+     sealed by Seal.kt before it leaves, and the relays use TLS as well. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">emqx.io</domain>
+        <domain includeSubdomains="true">hivemq.com</domain>
+    </domain-config>
+</network-security-config>

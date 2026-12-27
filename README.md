@@ -247,7 +247,7 @@ Choose an AI in setup, or change it later under **Settings → Your AI**. The on
 | Keep it on this Mac or this PC | Qwen3-VL 2B and speech recognition both run on your computer. | A 1.9 GB download, once. Mac and Windows. |
 | API key · OpenAI | Sends text and a screenshot on demand, with storage turned off. Starts with `gpt-6.1-terra`. **Live conversation** uses `gpt-realtime-2.1`. | [OpenAI API key](https://platform.openai.com/api-keys). Billed separately from ChatGPT. |
 | API key · Google | Starts with Gemini 4 Live, which streams your voice and screen while you talk. Turn off **Live conversation** to send text and a screenshot on demand with `gemini-4-neon`. | [Google Gemini API key](https://aistudio.google.com/apikey) |
-| API key · OpenRouter | Sends text and a screenshot on demand. Starts with `openai/gpt-6.1-terra`. **Live conversation** uses `google/gemini-3.8-live`. | [OpenRouter key](https://openrouter.ai/settings/keys) |
+| API key · OpenRouter | Sends text and a screenshot on demand. Starts with `openai/gpt-6.1-terra`. **Live conversation** uses `google/gemini-3.8-live`. You can also [pick a speech model](#who-hears-my-voice). | [OpenRouter key](https://openrouter.ai/settings/keys) |
 | API key · Vercel AI Gateway | Sends text and a screenshot on demand. Starts with `openai/gpt-6.1-terra`. | [AI Gateway key](https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys) |
 | API key · DeepSeek | Sends text and a screenshot on demand. Starts with `deepseek-flash`, with thinking off. | [DeepSeek API key](https://platform.deepseek.com/api_keys) |
 | API key · TrustedRouter | Sends text and a screenshot on demand. Starts with `anthropic/claude-haiku-5.5`. | [TrustedRouter key](https://trustedrouter.com/console/api-keys) |
@@ -325,8 +325,17 @@ Open **Settings → Voice** before you speak. It shows where your voice goes wit
 - **A live conversation.** Your voice goes to that AI while you talk.
 - **ChatGPT.** If **Turn speech into text on this computer** is off, ChatGPT gets a voice clip of each request, provided the model understands speech. It starts off on Linux. If you turned it off in an earlier version, it stays off after an update. Turn it on to keep the sound on your computer. Linux also needs [Whisper](docs/local.md#add-voice-with-whisper) for that. Starting Whisper doesn’t turn it on for you.
 - **OpenRouter on Linux.** If the model you picked understands speech, OpenRouter and that model’s provider get a voice clip of each request. On Mac and Windows they get the text.
+- **A speech model at OpenRouter.** With an OpenRouter key, you can pick one in **Settings → Voice → Speech to text**. OpenRouter and the company that runs the model then get a sound clip of each request, and OpenRouter charges for it. Nothing is sent there until you pick one.
 
-If speech recognition on your computer fails, voice stops. Opensky never sends the sound somewhere else instead.
+Opensky can also answer out loud with an OpenRouter key. Pick a model and a voice in **Settings → Voice → Spoken replies**. OpenRouter and the company that runs the model then get the text of each reply, and OpenRouter charges for it.
+
+On Windows with an OpenRouter key, you can also ask about a video or a call. Turn on **Settings → Voice → Hear what this computer plays** first. Opensky listens only when you ask, for up to 30 seconds, and your AI gets the words. If you picked a speech model at OpenRouter, the sound goes there too.
+
+If speech recognition fails, on your computer or at OpenRouter, voice stops. Opensky never sends the sound somewhere else instead.
+
+### Can I talk to Opensky from my phone?
+
+Yes, with the [Android app](android/README.md). Open **Settings → Phone → Add a phone**, scan the code and choose **Allow**. Your phone becomes the microphone and the speaker, and can show your screen live. It works on the same Wi-Fi and, on most networks, over the internet. There’s no download yet, so you build the app yourself. [What the phone and the relay receive](SECURITY.md#your-phone).
 
 ### Does my own server hear my voice?
 

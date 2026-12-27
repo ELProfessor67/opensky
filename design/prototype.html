@@ -2518,6 +2518,268 @@
       .two .btn {
         flex: 1;
       }
+      /* the phone app */
+      .phone {
+        position: absolute;
+        z-index: 70;
+        left: 50%;
+        top: 18px;
+        width: 336px;
+        height: 684px;
+        transform: translateX(-50%);
+        border-radius: 44px;
+        padding: 9px;
+        background: #05080f;
+        box-shadow:
+          0 0 0 1px #ffffff2e,
+          0 40px 80px -30px #000;
+      }
+      .phone > div {
+        height: 100%;
+        border-radius: 36px;
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background:
+          linear-gradient(
+            var(--color-surface-top),
+            var(--color-surface-bottom)
+          ),
+          #101c3a;
+        padding: 14px 20px 20px;
+      }
+      .phone .clock {
+        display: flex;
+        justify-content: space-between;
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+        padding: 0 6px 14px;
+      }
+      .phone h2 {
+        font-size: var(--size-title);
+        font-weight: 640;
+        letter-spacing: -0.02em;
+        margin: 0;
+        line-height: 1.2;
+      }
+      .phone p {
+        font-size: var(--size-body);
+        color: var(--color-text-2);
+        margin: 8px 0 0;
+      }
+      .phone .sp {
+        flex: 1;
+      }
+      .phone .btn {
+        height: 48px;
+        width: 100%;
+      }
+      .phone .two {
+        margin-top: 10px;
+      }
+      .phone .set {
+        padding: 14px 0 0;
+      }
+      .phone .set .ln small {
+        font-size: var(--size-caption);
+      }
+      .phone .orb {
+        width: 148px;
+        height: 148px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        margin: 0 auto;
+        background: linear-gradient(
+          160deg,
+          var(--color-ice),
+          var(--color-sky) 60%,
+          var(--color-indigo)
+        );
+        box-shadow:
+          0 0 0 14px #66d7ff1f,
+          0 0 0 30px #66d7ff12;
+      }
+      .phone .orb svg {
+        width: 56px;
+      }
+      .phone .orb.off {
+        background: var(--color-fill);
+        box-shadow: none;
+      }
+      .phone .said {
+        text-align: center;
+        min-height: 76px;
+        margin-top: 44px;
+      }
+      .phone .said b {
+        font-size: var(--size-heading);
+        font-weight: 630;
+        display: block;
+      }
+      .phone .pkeys {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        text-align: center;
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+      }
+      .phone .pkeys span {
+        display: grid;
+        justify-items: center;
+        gap: 7px;
+      }
+      .phone .pkeys i {
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--color-fill);
+        color: var(--color-text);
+      }
+      .phone .pkeys i svg {
+        width: 23px;
+      }
+      .phone .pkeys .on i {
+        background: #fff;
+        color: var(--color-on-light);
+      }
+      .phone .head {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: var(--size-label);
+        font-weight: 600;
+      }
+      .phone .head .r {
+        margin-left: auto;
+        color: var(--color-text-2);
+        font-size: var(--size-caption);
+        font-weight: 400;
+      }
+      .phone .find4 {
+        position: relative;
+        height: 300px;
+        margin-top: 20px;
+        border-radius: var(--radius-card);
+        background: #0008;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      .phone .find4 .qr {
+        width: 128px;
+        transform: rotate(-4deg);
+      }
+      .phone .find4::after {
+        content: "";
+        position: absolute;
+        width: 190px;
+        height: 190px;
+        border: 3px solid #fff;
+        border-radius: 26px;
+      }
+      .phone .live {
+        margin: 16px -20px 0;
+        aspect-ratio: 16/10;
+        background: linear-gradient(140deg, #7bb3e8, #335fa4);
+        position: relative;
+        overflow: hidden;
+      }
+      .phone.wide {
+        width: 760px;
+        height: 372px;
+        top: 174px;
+        transform: translateX(-50%);
+      }
+      .phone.wide > div {
+        padding: 0;
+        display: block;
+      }
+      .phone.wide .live {
+        margin: 0;
+        height: 100%;
+        width: 100%;
+        aspect-ratio: auto;
+      }
+      .phone.wide .float {
+        position: absolute;
+        left: 50%;
+        bottom: 16px;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 10px;
+        padding: 8px;
+        border-radius: 40px;
+      }
+      .phone.wide .tag {
+        position: absolute;
+        left: 22px;
+        top: 16px;
+        padding: 7px 13px;
+        border-radius: 20px;
+        font-size: var(--size-caption);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .live .w {
+        position: absolute;
+        left: 13%;
+        top: 19%;
+        width: 74%;
+        height: 66%;
+        background: #fafcff;
+        border-radius: 8px;
+        box-shadow: 0 14px 34px -10px #0009;
+        color: #14233d;
+        overflow: hidden;
+      }
+      .live .w u {
+        display: block;
+        height: 9%;
+        background: #dfe7f2;
+      }
+      .live .w s {
+        display: block;
+        height: 5%;
+        margin: 4.5% 6% 0;
+        background: #d3deed;
+        border-radius: 3px;
+      }
+      .live .w s.x {
+        background: #ffd8a8;
+      }
+      .live .b {
+        position: absolute;
+        left: 36%;
+        top: 4%;
+        width: 28%;
+        height: 9%;
+        border-radius: 20px;
+        background: #1a2a4d;
+      }
+      .qr {
+        display: block;
+        border-radius: 12px;
+        background: #fff;
+        color: #0a1428;
+      }
+      .qrbox {
+        display: grid;
+        place-items: center;
+        padding: 10px 0 6px;
+      }
+      .qrbox .qr {
+        width: 250px;
+      }
+      .phone .four {
+        font-size: 48px;
+        margin-top: 24px;
+      }
       /* settings pages */
       .ph2 {
         display: flex;
@@ -3005,6 +3267,14 @@
         close:
           '<svg class="i" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg>',
         stop: '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.500" fill="currentColor"/></svg>',
+        spk: '<svg class="i" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>',
+        spkoff:
+          '<svg class="i" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></svg>',
+        micoff:
+          '<svg class="i" viewBox="0 0 24 24"><path d="M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-.5 1.700M9 10v2a3 3 0 0 0 3 3M5 11a7 7 0 0 0 11 5.700M19 11a7 7 0 0 1-.6 2.800M12 18v3M4 4l16 16"/></svg>',
+        view: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.500"/><path d="M8.500 20.500h7"/></svg>',
+        phone:
+          '<svg class="i" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/></svg>',
         gear: '<svg class="i" viewBox="0 0 24 24"><path d="M4 7h7m4 0h5M4 17h3m4 0h9"/><circle cx="13" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg>',
         chat: '<svg class="i" viewBox="0 0 24 24"><path d="M4 6.500A2.500 2.500 0 0 1 6.500 4h11A2.500 2.500 0 0 1 20 6.500v7a2.500 2.500 0 0 1-2.500 2.500H11l-4.500 4v-4A2.500 2.500 0 0 1 4 13.500z"/><path d="M8.500 10h7"/></svg>',
         lock: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="11" rx="2"/><path d="M1.500 19.500h21M10 10.500v-1a2 2 0 0 1 4 0v1M9.500 10.500h5v3h-5z"/></svg>',
@@ -3922,6 +4192,74 @@
                     b2("Try again", 'data-m="work"'),
                 ),
               ),
+            phoned: () =>
+              dock(
+                bar("listen")
+                  .replace(
+                    '<span class="t"></span>',
+                    '<span class="t">Galaxy S24</span>',
+                  )
+                  .replace("--w:264", "--w:340"),
+              ),
+            phonelost: () =>
+              dock(
+                note(
+                  "Galaxy S24 disconnected",
+                  "Opensky stopped. The microphone here is still off.",
+                  b1("Listen here", "") + b2("Connect again", ""),
+                ),
+              ),
+            speaking: () =>
+              dock(
+                sheet(
+                  bar("work", "Speaking"),
+                  "Done. The screenshots are in a folder called December.",
+                ),
+              ),
+            question() {
+              dock(
+                sheet(
+                  bar("listen"),
+                  "There are two people called Sam. Do you mean <b>Sam Lee</b> or <b>Sam Patel</b>?",
+                ),
+              );
+              talk = true;
+            },
+            mute: () =>
+              dock(
+                sheet(
+                  bar("idle", "Ask a follow-up…", { close: "hidden" }),
+                  'Done. The screenshots are in a folder called December.<p style="color:var(--color-warn);margin:10px 0 0">Couldn’t say this out loud. OpenRouter isn’t answering.</p>',
+                ),
+              ),
+            soundoff: () =>
+              dock(
+                note(
+                  "I can’t hear what this computer plays",
+                  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to OpenRouter.",
+                  b1("Not now", 'data-m="idle"') +
+                    b2("Turn on", 'data-m="sound"'),
+                ),
+              ),
+            sound: () => dock(bar("work", "Hearing this computer", { w: 360 })),
+            soundsilent: () =>
+              dock(
+                note(
+                  "Nothing was playing",
+                  "Start the video or the call, then try again.",
+                  b1("Cancel", 'data-m="idle"') +
+                    b2("Try again", 'data-m="sound"'),
+                ),
+              ),
+            nospeech: () =>
+              dock(
+                note(
+                  "Couldn’t hear you through OpenRouter",
+                  "Nothing was done. You can still type.",
+                  b1("Use " + here(), 'data-pg="speech"') +
+                    b2("Try again", 'data-m="listen"'),
+                ),
+              ),
             noanswer: () =>
               dock(
                 note(
@@ -4225,6 +4563,148 @@
           $("#desk").append(e);
         }
       }
+      const QR = (() => {
+        let p = "",
+          s = 7;
+        const n = 29,
+          eye = (x, y) =>
+            (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+        for (let y = 0; y < n; y++)
+          for (let x = 0; x < n; x++) {
+            s = (s * 1103515245 + 12345) % 2147483648;
+            if (!eye(x, y) && s / 2147483648 > 0.5)
+              p += "M" + x + " " + y + "h1v1h-1z";
+          }
+        const e = (x, y) =>
+          '<path fill-rule="evenodd" d="M' +
+          x +
+          " " +
+          y +
+          "h7v7h-7zM" +
+          (x + 1) +
+          " " +
+          (y + 1) +
+          "v5h5v-5zM" +
+          (x + 2) +
+          " " +
+          (y + 2) +
+          'h3v3h-3z"/>';
+        return (
+          '<svg class="qr" viewBox="-3 -3 35 35" fill="currentColor" role="img" aria-label="Code to scan"><path d="' +
+          p +
+          '"/>' +
+          e(0, 0) +
+          e(n - 7, 0) +
+          e(0, n - 7) +
+          "</svg>"
+        );
+      })();
+      const LIVE =
+        '<div class="live"><i class="b"></i><div class="w"><u></u><s></s><s></s><s class="x"></s><s></s><s class="x"></s><s></s></div></div>';
+      const key4 = (i, t, on) =>
+        '<span class="' +
+        (on ? "on" : "") +
+        '"><i>' +
+        i +
+        "</i>" +
+        t +
+        "</span>";
+      const keys4 = (m = 0, q = 0) =>
+        '<div class="pkeys">' +
+        key4(m ? I.micoff : I.mic, m ? "Unmute" : "Mute", m) +
+        key4(q ? I.spkoff : I.spk, q ? "Voice off" : "Voice on", q) +
+        key4(I.view, "Screen") +
+        key4(I.stop, "Stop", 1) +
+        "</div>";
+      const ph = (body, wide) => {
+        at("daily");
+        V.daily("hidden");
+        $("#over").innerHTML =
+          '<div class="phone ' +
+          (wide ? "wide" : "") +
+          '"><div>' +
+          (wide
+            ? ""
+            : '<div class="clock"><span>9:41</span><span>Wi-Fi</span></div>') +
+          body +
+          "</div></div>";
+      };
+      const linked =
+        '<div class="head"><span class="st ok"></span>Work laptop<span class="r">Your Wi-Fi</span></div>';
+      const PHONE = {
+        scan: () =>
+          ph(
+            '<h2>Scan the code</h2><p>On your computer, open Opensky’s Settings, then Phone.</p><div class="find4">' +
+              QR +
+              '</div><div class="sp"></div><p style="font-size:var(--size-caption)">The camera picture stays on this phone.</p>',
+          ),
+        wait: () =>
+          ph(
+            '<div class="sp"></div><h2>Now allow it on your computer</h2><p>Your computer should show the same number.</p><h2 class="four">4821</h2><div class="sp"></div><button class="btn sec">Cancel</button>',
+          ),
+        list: () =>
+          ph(
+            '<h2>Your computers</h2><div class="set"><button class="ln"><span class="st ok"></span><div>Work laptop<small>Ready. Tap to connect.</small></div><span class="r">' +
+              I.go +
+              '</span></button><button class="ln"><span class="st no"></span><div>Home PC<small>Not found. Check that it’s on and online.</small></div><span class="r">' +
+              I.go +
+              '</span></button></div><div class="sp"></div><button class="btn pri">Scan a code</button>',
+          ),
+        talk: () =>
+          ph(
+            linked +
+              '<div class="sp"></div><div class="orb">' +
+              I.mic +
+              '</div><div class="said"><b>Put my screenshots in a folder</b><p>Moving 9 screenshots</p></div><div class="sp"></div>' +
+              keys4(),
+          ),
+        muted: () =>
+          ph(
+            linked +
+              '<div class="sp"></div><div class="orb off">' +
+              I.micoff +
+              '</div><div class="said"><b>You’re muted</b><p>Nothing you say reaches your computer.</p></div><div class="sp"></div>' +
+              keys4(1, 1),
+          ),
+        screen: () =>
+          ph(
+            LIVE +
+              '<span class="tag glass"><span class="st ok"></span>Live</span><div class="float glass"><button class="rnd">' +
+              I.mic +
+              '</button><button class="rnd">' +
+              I.spk +
+              '</button><button class="rnd">' +
+              I.close +
+              '</button><button class="rnd stop">' +
+              I.stop +
+              "</button></div>",
+            1,
+          ),
+        ask: () =>
+          ph(
+            linked +
+              LIVE +
+              '<div style="height:20px"></div><h2>Send this to Sam?</h2><p>“We’re $205 over this month. Let’s cook at home this week?”</p><div class="sp"></div><div class="two"><button class="btn sec">Don’t send</button><button class="btn pri">Allow</button></div>',
+          ),
+        pay: () =>
+          ph(
+            linked +
+              LIVE +
+              '<div style="height:20px"></div><h2>Pay $48.20?</h2><p>Only a click on your computer can allow this.</p><div class="sp"></div><button class="btn sec">Don’t pay</button>',
+          ),
+        lost: () =>
+          ph(
+            '<div class="sp"></div><h2>Lost your computer</h2><p>Opensky stopped listening. Check that both are online. Some mobile networks don’t allow a direct connection. The same Wi-Fi works best.</p><div class="sp"></div><div class="two"><button class="btn sec">Back</button><button class="btn pri">Connect again</button></div>',
+          ),
+        off: () =>
+          ph(
+            '<div class="sp"></div><h2>The camera is off</h2><p>Opensky needs it to scan the code. Nothing is saved.</p><div class="sp"></div><button class="btn pri">Turn on</button>',
+          ),
+        refused: () =>
+          ph(
+            '<div class="sp"></div><h2>This phone wasn’t let in</h2><p>The code may be too old. Ask for a new one on your computer.</p><div class="sp"></div><button class="btn pri">Scan a code</button>',
+          ),
+      };
       /* ---------- settings ---------- */
       const sw = (on, k, l) =>
         `<button class="sw ${on ? "on" : ""}" data-flip="${k}" role="switch" aria-checked="${!!on}" aria-label="${l}"></button>`;
@@ -4243,10 +4723,28 @@
         `<span class="where" role="group">${l.map(([v, t]) => `<button data-seg="${k}:${v}" aria-pressed="${now === v}">${t}</button>`).join("")}</span>`;
       const page = (t, body, back = "main") =>
         `<div class="glass sheet"><div class="ph2"><button data-pg="${back}" aria-label="Back">${I.back}</button>${t}<button class="x" data-m="idle" aria-label="Close">${I.close}</button></div><div class="set in">${body}</div></div>`;
+      const SPEECH = [
+        [],
+        ["GPT-4o Mini Transcribe", "openai/gpt-4o-mini-transcribe", "OpenAI"],
+        [
+          "Whisper Large V3 Turbo",
+          "openai/whisper-large-v3-turbo",
+          "the company that runs the model",
+        ],
+        ["Scribe v3", "elevenlabs/scribe-v3", "ElevenLabs"],
+        ["Nova-3", "deepgram/nova-3", "Deepgram"],
+      ];
+      const VOICES = [
+        [],
+        ["Eleven Flash v2.5", "32 languages. Answers quickly.", "ElevenLabs"],
+        ["Eleven v4 Turbo", "90+ languages", "ElevenLabs"],
+        ["Voxtral Mini TTS 3.1", "35+ languages", "Mistral"],
+        ["MAI-Voice-2.1-Flash", "23 languages", "Microsoft"],
+      ];
       const PAGES = {
         main() {
           const bad = off("mic") || off("ctl") || off("scr");
-          return `<div class="glass sheet">${bar("idle", "", { close: "idle" })}<div class="set in">${link("Your AI", S.ai + ", " + plain(S.model), "", 'data-pg="ai"')}${link("Voice", !S.voice ? "Off" : S.live || (S.ai === "ChatGPT" && S.set.away) ? "Heard by " + S.ai : "Turned into text on " + here(), "", 'data-pg="voice"')}${link("Ask before", ["Moving, sending, buying, deleting", "Every click and keystroke", "Never asks"][S.set.ask || 0], "", 'data-pg="ask"')}${link("Access", bad ? '<span style="color:var(--color-warn)">Something is off</span>' : "Everything is on", "", 'data-pg="access"')}${link("Shortcut", S.set.keys || keyName(), "", 'data-pg="keys"')}${line(
+          return `<div class="glass sheet">${bar("idle", "", { close: "idle" })}<div class="set in">${link("Your AI", S.ai + ", " + plain(S.model), "", 'data-pg="ai"')}${link("Voice", !S.voice ? "Off" : S.live || (S.ai === "ChatGPT" && S.set.away) ? "Heard by " + S.ai : "Turned into text on " + here(), "", 'data-pg="voice"')}${link("Ask before", ["Moving, sending, buying, deleting", "Every click and keystroke", "Never asks"][S.set.ask || 0], "", 'data-pg="ask"')}${link("Access", bad ? '<span style="color:var(--color-warn)">Something is off</span>' : "Everything is on", "", 'data-pg="access"')}${link("Phone", S.set.phone === "on" ? "Galaxy S24 is connected" : "Talk to Opensky from your phone", "", 'data-pg="phone"')}${link("Shortcut", S.set.keys || keyName(), "", 'data-pg="keys"')}${line(
             "Show Opensky in",
             "",
             `<span class="where" role="group" aria-label="Show Opensky in">${[
@@ -4327,8 +4825,98 @@
                       `Turn speech into text on ${here()}`,
                     ),
                   )
-                : `<p class="tip">${S.live ? `${S.ai} hears you directly while Live conversation is on.` : `Speech is turned into text on ${here()}. The sound is never saved or sent.`}</p>`
+                : S.ai === "OpenRouter" && !S.live
+                  ? link(
+                      "Speech to text",
+                      S.set.speech
+                        ? `${SPEECH[S.set.speech][0]}. Your voice goes to OpenRouter.`
+                        : `On ${here()}. The sound is never saved or sent.`,
+                      "",
+                      'data-pg="speech"',
+                    ) +
+                    link(
+                      "Spoken replies",
+                      S.set.speak
+                        ? `${VOICES[S.set.speak][0]}. Replies go to OpenRouter.`
+                        : "Off. Opensky answers in writing.",
+                      "",
+                      'data-pg="speak"',
+                    ) +
+                    line(
+                      "Hear what this computer plays",
+                      S.set.sound
+                        ? "Only when you ask about it, for up to 30 seconds. The sound goes to OpenRouter."
+                        : "Off. Opensky only hears your microphone.",
+                      sw(
+                        !!S.set.sound,
+                        "sound",
+                        "Hear what this computer plays",
+                      ),
+                    )
+                  : `<p class="tip">${S.live ? `${S.ai} hears you directly while Live conversation is on.` : `Speech is turned into text on ${here()}. The sound is never saved or sent.`}</p>`
             }`,
+          );
+        },
+        speech() {
+          const away = S.set.speech,
+            failed = S.set.speechFailed;
+          return page(
+            "Speech to text",
+            `${pick("speech", [["On " + here(), "Private and free. Works offline.", "Suggested"]])}<div class="lab">With your OpenRouter key</div>${
+              failed
+                ? `<p class="tip w">Couldn’t load the models. Check your internet connection.</p><div class="two" style="padding:4px 0 8px">${b1("Try again", 'data-pg="speech"')}</div>`
+                : `<input class="find" placeholder="Search models" aria-label="Search models"><div style="height:6px"></div>${SPEECH.slice(
+                    1,
+                  )
+                    .map(
+                      (m, i) =>
+                        `<button class="md" data-set="speech:${i + 1}" aria-pressed="${away === i + 1}"><i></i><span>${m[0]}<small>${m[1]}</small></span></button>`,
+                    )
+                    .join(
+                      "",
+                    )}<p class="tip">${away ? `Your voice goes to OpenRouter and ${SPEECH[away][2]}. OpenRouter charges for it.` : "If you pick one, your voice goes to OpenRouter and the company that runs the model. OpenRouter charges for it."}</p>`
+            }`,
+            "voice",
+          );
+        },
+        speak() {
+          const on = S.set.speak,
+            failed = S.set.speakFailed;
+          return page(
+            "Spoken replies",
+            `${pick("speak", [["Off", "Opensky answers in writing."]])}${
+              on ? link("Voice", "George", "", 'data-pg="voices"') : ""
+            }<div class="lab">With your OpenRouter key</div>${
+              failed
+                ? `<p class="tip w">Couldn’t load the models. Check your internet connection.</p><div class="two" style="padding:4px 0 8px">${b1("Try again", 'data-pg="speak"')}</div>`
+                : `<input class="find" placeholder="Search models" aria-label="Search models"><div style="height:6px"></div>${VOICES.slice(
+                    1,
+                  )
+                    .map(
+                      (m, i) =>
+                        `<button class="md" data-set="speak:${i + 1}" aria-pressed="${on === i + 1}"><i></i><span>${m[0]}<small>${m[1]}</small></span>${i ? "" : "<em>Suggested</em>"}</button>`,
+                    )
+                    .join(
+                      "",
+                    )}<p class="tip">${on ? `What Opensky says goes to OpenRouter and ${VOICES[on][2]}. OpenRouter charges for it.` : "If you pick one, what Opensky says goes to OpenRouter and the company that runs the model. OpenRouter charges for it."}</p>`
+            }`,
+            "voice",
+          );
+        },
+        voices() {
+          return page(
+            "Voice",
+            `<input class="find" placeholder="Search voices" aria-label="Search voices"><div class="two" style="padding:8px 0 6px">${b1("Hear this voice", 'data-pg="voices"')}</div>${pick(
+              "voiceName",
+              [
+                ["George", ""],
+                ["Sarah", ""],
+                ["Adam", ""],
+                ["Alice", ""],
+                ["Bella", ""],
+              ],
+            )}`,
+            "speak",
           );
         },
         lang() {
@@ -4421,6 +5009,58 @@
             "Shortcut",
             `<div class="caps"><b>⌘</b><b>Space</b></div><p class="tip w" style="text-align:center">Spotlight already uses this one. Pick another, or turn it off in Spotlight first.</p><div class="two" style="padding:6px 0 8px">${b1("Keep " + keyName(), 'data-pg="keys"')}${b2("Try again", 'data-pg="keysrec"')}</div>`,
             "keys",
+          );
+        },
+        phone() {
+          const k = S.set.phone || "code",
+            row = (n, s, ok, r = "") =>
+              '<button class="ln"><span class="st ' +
+              (ok ? "ok" : "no") +
+              '"></span><div>' +
+              n +
+              "<small>" +
+              s +
+              '</small></div><span class="r">' +
+              r +
+              I.go +
+              "</span></button>";
+          if (k === "ask")
+            return page(
+              "Phone",
+              '<b class="sh" style="display:block;padding-top:6px">Let Galaxy S24 use this computer?</b><p class="sp2">It can give Opensky requests, hear its replies and watch your screen. Allow it only if the phone shows 4821.</p><div class="two" style="padding:4px 0 8px">' +
+                b1("Don’t allow", "") +
+                b2("Allow", "") +
+                "</div>",
+            );
+          if (k === "on")
+            return page(
+              "Phone",
+              '<div class="ln"><span class="st ok"></span><div>Galaxy S24<small>The microphone and Opensky’s voice are on the phone.</small></div></div>' +
+                line(
+                  "Phone can watch the screen",
+                  "The picture goes only to the phone.",
+                  sw(true, "watch", "Phone can watch the screen"),
+                ) +
+                '<div class="two" style="padding:10px 0 8px">' +
+                b1("Remove phone", "") +
+                b1("Disconnect", "") +
+                "</div>",
+            );
+          if (k === "list")
+            return page(
+              "Phone",
+              row("Galaxy S24", "Ready. Click to connect.", 1) +
+                row("Pixel 9", "Open Opensky on the phone first", 0) +
+                '<p class="tip">Uses your Wi-Fi if both are on it, and the internet otherwise. Sound and picture are encrypted and go straight to the phone. A public relay only helps the two find each other.</p><div class="two" style="padding:10px 0 8px">' +
+                b1("Remove Pixel 9", "") +
+                b1("Add a phone", "") +
+                "</div>",
+            );
+          return page(
+            "Phone",
+            '<div class="qrbox">' +
+              QR +
+              '</div><p class="tip" style="text-align:center">Scan this with the Opensky app on your phone. The code works once, for 2 minutes.</p>',
           );
         },
         more() {
@@ -5360,6 +6000,15 @@
           S.page = p;
           V.daily("settings");
         };
+      const router = (set) =>
+        Object.assign(S, {
+          ai: "OpenRouter",
+          model: "GPT-6.1 Terra",
+          live: false,
+          liveOk: true,
+          pair: ["Gemini 3.8 Live", "GPT-6.1 Terra"],
+          set: { ...S.set, ...set },
+        });
       const google = () =>
         Object.assign(S, {
           ai: "Google",
@@ -5781,6 +6430,74 @@
               () => mode("reply"),
             ],
             [
+              "bar-speaking",
+              "Speaking",
+              "The words stay in writing. Stop ends the voice at once.",
+              () => {
+                router({ speak: 1 });
+                mode("speaking");
+              },
+            ],
+            [
+              "bar-question",
+              "Asks back",
+              "It asks only when it can’t tell, then listens for the answer.",
+              () => {
+                router({ speak: 1 });
+                mode("question");
+              },
+            ],
+            [
+              "bar-mute",
+              "Couldn’t say it",
+              "The answer is still there to read.",
+              () => {
+                router({ speak: 1 });
+                mode("mute");
+              },
+            ],
+            [
+              "bar-sound-off",
+              "Asked about a video, sound is off",
+              "Says no honestly. Only this button or Settings turns it on.",
+              () => {
+                router({ speech: 1 });
+                mode("soundoff");
+              },
+            ],
+            [
+              "bar-sound",
+              "Hearing this computer",
+              "Shown the whole time it listens. Stop ends it at once.",
+              () => {
+                router({ speech: 1, sound: 1 });
+                mode("sound");
+              },
+            ],
+            [
+              "bar-sound-silent",
+              "Nothing was playing",
+              "Nothing is made up. They can try again.",
+              () => {
+                router({ speech: 1, sound: 1 });
+                mode("soundsilent");
+              },
+            ],
+            [
+              "bar-phone",
+              "Listening through the phone",
+              "Names the phone.",
+              () => mode("phoned"),
+              "win",
+            ],
+            [
+              "bar-phone-lost",
+              "The phone went away",
+              "The computer never starts listening by itself.",
+              () => mode("phonelost"),
+              "win",
+            ],
+            [
               "bar-long",
               "Long reply",
               "Grows to a limit, then scrolls.",
@@ -5938,6 +6655,87 @@
               },
             ],
             [
+              "settings-voice-openrouter",
+              "Voice with an OpenRouter key",
+              "One row says where speech becomes text, and opens the choice.",
+              () => {
+                router();
+                sett("voice");
+              },
+            ],
+            [
+              "settings-voice-sound",
+              "Hearing this computer is on",
+              "Off until they turn it on. Says when it listens and who gets the sound.",
+              () => {
+                router({ speech: 1, sound: 1 });
+                sett("voice");
+              },
+            ],
+            [
+              "settings-speech",
+              "Speech to text",
+              "This computer first. A model with the same key is one level down.",
+              () => {
+                router();
+                sett("speech");
+              },
+            ],
+            [
+              "settings-speech-away",
+              "Speech to text by OpenRouter",
+              "Names who receives the voice, and that it costs money.",
+              () => {
+                router({ speech: 1 });
+                sett("speech");
+              },
+            ],
+            [
+              "settings-speech-off",
+              "Speech models didn’t load",
+              "This computer still works, and Try again is right there.",
+              () => {
+                router({ speechFailed: 1 });
+                sett("speech");
+              },
+            ],
+            [
+              "settings-speak",
+              "Spoken replies",
+              "Off until somebody picks a voice model. Those with many languages come first.",
+              () => {
+                router();
+                sett("speak");
+              },
+            ],
+            [
+              "settings-speak-on",
+              "Spoken replies by OpenRouter",
+              "Names who receives the words, and that it costs money.",
+              () => {
+                router({ speak: 1 });
+                sett("speak");
+              },
+            ],
+            [
+              "settings-speak-voices",
+              "Choose a voice",
+              "The voices of the chosen model, with a way to hear one.",
+              () => {
+                router({ speak: 1 });
+                sett("voices");
+              },
+            ],
+            [
+              "settings-speak-off",
+              "Voice models didn’t load",
+              "Nothing changes, and Try again is right there.",
+              () => {
+                router({ speakFailed: 1 });
+                sett("speak");
+              },
+            ],
+            [
               "settings-language",
               "Language",
               "Each language in its own script. Search for the rest.",
@@ -6002,6 +6800,46 @@
               "mac",
             ],
             [
+              "settings-phone",
+              "Add a phone",
+              "Works once, for two minutes.",
+              () => {
+                S.set.phone = "code";
+                sett("phone");
+              },
+              "win",
+            ],
+            [
+              "settings-phone-ask",
+              "A phone wants in",
+              "Scanning alone lets nobody in.",
+              () => {
+                S.set.phone = "ask";
+                sett("phone");
+              },
+              "win",
+            ],
+            [
+              "settings-phone-list",
+              "Your phones",
+              "Click one to connect again.",
+              () => {
+                S.set.phone = "list";
+                sett("phone");
+              },
+              "win",
+            ],
+            [
+              "settings-phone-on",
+              "Phone connected",
+              "Says where the sound is.",
+              () => {
+                S.set.phone = "on";
+                sett("phone");
+              },
+              "win",
+            ],
+            [
               "settings-more",
               "More",
               "Everything most people never need.",
@@ -6033,6 +6871,88 @@
               "Updates",
               "The version, when it last checked, one button.",
               () => sett("upd"),
+            ],
+          ],
+        ],
+        [
+          "Phone app",
+          [
+            [
+              "phone-scan",
+              "Scan the code",
+              "The camera picture never leaves the phone.",
+              () => PHONE.scan(),
+              "win",
+            ],
+            [
+              "phone-off",
+              "Camera off",
+              "Says why it’s needed and how to turn it on.",
+              () => PHONE.off(),
+              "win",
+            ],
+            [
+              "phone-wait",
+              "Waiting for a click",
+              "The same four digits are on both screens.",
+              () => PHONE.wait(),
+              "win",
+            ],
+            [
+              "phone-refused",
+              "Not let in",
+              "The way on is a new code.",
+              () => PHONE.refused(),
+              "win",
+            ],
+            [
+              "phone-list",
+              "Your computers",
+              "One tap connects again.",
+              () => PHONE.list(),
+              "win",
+            ],
+            [
+              "phone-talk",
+              "Talking",
+              "Your words, then what Opensky is doing.",
+              () => PHONE.talk(),
+              "win",
+            ],
+            [
+              "phone-muted",
+              "Muted",
+              "Nobody has to guess who is listening.",
+              () => PHONE.muted(),
+              "win",
+            ],
+            [
+              "phone-screen",
+              "Live screen",
+              "To watch only. Touching it does nothing.",
+              () => PHONE.screen(),
+              "win",
+            ],
+            [
+              "phone-ask",
+              "A question",
+              "The same words as on the computer.",
+              () => PHONE.ask(),
+              "win",
+            ],
+            [
+              "phone-pay",
+              "A payment",
+              "The phone can only say no.",
+              () => PHONE.pay(),
+              "win",
+            ],
+            [
+              "phone-lost",
+              "Connection lost",
+              "Says what stopped and what to try.",
+              () => PHONE.lost(),
+              "win",
             ],
           ],
         ],
@@ -6212,6 +7132,15 @@
               () => {
                 S.ai = "Your server";
                 mode("noserver");
+              },
+            ],
+            [
+              "off-speech",
+              "OpenRouter couldn’t hear them",
+              "Never switches by itself. Use this computer, or try again.",
+              () => {
+                router({ speech: 1 });
+                mode("nospeech");
               },
             ],
             [

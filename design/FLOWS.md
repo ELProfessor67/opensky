@@ -175,6 +175,14 @@ Stop works from every state and goes straight to Idle.
 | Recording | They asked to record | Time’s up or Stop | `bar-recording` |
 | Done | It worked and there’s nothing to say | After 2 seconds | `bar-done` |
 | Reply | There’s an answer | They ask again or choose **Close** to clear the finished reply and hide the bar | `bar-reply`, `bar-long` |
+| Speaking | **Spoken replies** is on, and there’s an answer, a finished task or a question. The microphone hears nothing meanwhile | It has said it, or Stop, typing or the shortcut ends it | `bar-speaking` |
+| Asks back | The AI can’t tell what they mean, and guessing could do harm. After asking out loud, it listens if they were talking before | They answer, type or press Stop | `bar-question` |
+| Couldn’t say it | OpenRouter didn’t send the sound | They ask again or choose **Close**. The answer stays in writing | `bar-mute` |
+| Can’t hear the computer | They ask about a video or a call while **Hear what this computer plays** is off | **Turn on** changes the setting and does what they asked. **Not now** leaves it off | `bar-sound-off` |
+| Hearing the computer | It’s on and they ask about the sound. The microphone hears nothing meanwhile | After up to 30 seconds, 4 seconds of silence, or Stop | `bar-sound` |
+| Nothing was playing | It stayed silent for 5 seconds | **Try again** or **Cancel** | `bar-sound-silent` |
+| Listening through the phone | A phone is connected. The bar shows its name | The same as Listening | `bar-phone` |
+| The phone went away | The connection to the phone ended by itself | **Connect again**, or **Listen here** to use this computer’s microphone | `bar-phone-lost` |
 | Learn a workflow | They type `learn workflow` with a name. The bar shows the step count and Stop. | `review workflow` shows the proposed steps below an editable command. Enter saves it. An invalid edit stays in the bar. Stop, Escape or `cancel workflow` discards it. | `bar-typing`, `bar-reply`, `bar-done` |
 
 ### Asking first
@@ -228,6 +236,9 @@ The menu shows only what works now. While Opensky is busy, **Stop** is first: `m
 flowchart LR
   settings --> settings-ai --> settings-switch
   settings --> settings-voice --> settings-language
+  settings-voice-openrouter --> settings-voice-sound
+  settings-voice-openrouter --> settings-speech --> settings-speech-away
+  settings-voice-openrouter --> settings-speak --> settings-speak-on --> settings-speak-voices
   settings --> settings-ask
   settings --> settings-access --> settings-checks
   settings-checks --> settings-checks-off
@@ -242,19 +253,38 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 
 | Page | Contains | Screen |
 | --- | --- | --- |
-| Settings | Eight rows, each with its current value | `settings`, `win-settings` |
+| Settings | Nine rows, each with its current value | `settings`, `win-settings` |
 | Your AI | The account, the model, speed on ChatGPT plans, live conversation where it exists. On a local server, **More models** lists and searches without loading any model. Switching checks only the new choice and keeps the previous model on failure | `settings-ai`, `settings-ai-google` |
 | Switch AI | Offers the four setup options. If an OpenRouter environment key is available, choosing its row checks the key before switching. The old AI stays connected until the new one works | `settings-switch` |
-| Voice | On or off, language, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google` |
+| Voice | On or off, language, listen when opened. With ChatGPT, whether speech becomes text on this computer. With an OpenRouter key and no live conversation, **Speech to text** says where it happens and opens the choice. On Windows it also has **Hear what this computer plays**, which starts off. With any other AI, one line says who hears you | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-openrouter`, `settings-voice-sound`, `settings-voice-google` |
+| Spoken replies | Only with an OpenRouter key and no live conversation. Off comes first. Voice models with many languages are at the top. Once one is chosen, **Voice** opens its voices. If the list doesn’t load, **Try again** | `settings-speak`, `settings-speak-on`, `settings-speak-voices`, `settings-speak-off` |
+| Speech to text | Only with an OpenRouter key. This computer comes first. OpenRouter’s speech models are below it, with a search and a line that says who gets the voice and that it costs money. If the list doesn’t load, **Try again** | `settings-speech`, `settings-speech-away`, `settings-speech-off` |
 | Language | Automatic, recent ones, search | `settings-language` |
 | Ask before | Only when it matters, every click and keystroke, never | `settings-ask`, `settings-ask-never` |
 | Access | Check my computer runs local checks without sending input. Back returns to permissions. Closing before the test starts skips it. A failed check has help and Check again | `settings-access`, `settings-checks`, `settings-checks-off` |
 | One window only | In More, turn on the restriction. Focus the window, open the bar with the shortcut and type “use this window”. A missing or changed window blocks sharing and input. Turn off the switch to return to screen sharing | `settings-window` |
+| Phone | Without a phone, **Add a phone** shows a code for two minutes. After a scan, **Allow** or **Don’t allow**. Then the list, where a click connects. While connected, whether the phone can watch, **Disconnect** and **Remove phone** | `settings-phone`, `settings-phone-ask`, `settings-phone-list`, `settings-phone-on` |
 | Shortcut | The keys. Press new ones to change them | `settings-shortcut`, `settings-shortcut-record`, `settings-shortcut-taken` |
 | More | Phrases, instructions, slower mouse, updates, setup. With multiple displays on Mac, Windows or X11, there’s a screen choice that starts on **The screen I’m using**. Picking a screen pins it until quit. Changing the setting ends the session. Linux also offers mouse sensitivity | `settings-more` |
 | What you can say | Commands that skip the AI | `settings-commands` |
 | Instructions | Text sent with every request | `settings-instructions` |
 | Updates | Version and last check | `settings-updates` |
+
+## The phone app
+
+| State | Starts when | Then | Screen |
+| --- | --- | --- | --- |
+| Scan the code | The app opens without a computer, or **Scan a code** | A code from Opensky goes on. Any other says so | `phone-scan` |
+| Camera off | The camera isn’t allowed | **Turn on** opens the system’s page | `phone-off` |
+| Waiting | The code was read | Someone clicks **Allow** on the computer. The digits match | `phone-wait` |
+| Not let in | They chose **Don’t allow**, or two minutes passed | **Scan a code** | `phone-refused` |
+| Your computers | A computer let the phone in | A tap connects. The × removes it, after a question | `phone-list` |
+| Talking | It’s connected | **Disconnect**, or the computer disconnects | `phone-talk` |
+| Muted | **Mute** | **Unmute** or the big button | `phone-muted` |
+| Live screen | **Screen** | × or back. It can’t be touched | `phone-screen` |
+| A question | The computer asks | Either one answers. **Allow** waits until all of it was seen | `phone-ask` |
+| A payment | It needs a hand at the computer | It can only be refused here | `phone-pay` |
+| Connection lost | No connection for 8 seconds | **Connect again** or **Back** | `phone-lost` |
 
 ## When something is off
 
@@ -269,6 +299,7 @@ Each of these says what happened, what still works and the next step. None of th
 | ChatGPT signed them out | **Sign in** | `off-signed-out` |
 | Their own Codex is too old for ChatGPT’s models | **Add it** gets Opensky’s own copy and keeps theirs | `off-old-connector` |
 | Their server stopped answering | **Try again** or **Use another AI** | `off-server` |
+| OpenRouter couldn’t turn speech into text | **Try again**, or open **Speech to text** to use this computer. Opensky never switches by itself | `off-speech` |
 | The AI sent something Opensky can’t use | **Try again** or **Use another AI** | `off-answer` |
 | Opensky couldn’t confirm an action | Gives help for the last step. **Look again** checks a model result without sending input. Local commands only offer dismissal | `off-unsure` |
 | Windows protects the window | They do one step, then **Carry on** | `off-protected` |

@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld("sky", {
         "command",
         "next",
         "warm",
+        "played",
+        "phoneLink",
       ].includes(name)
     )
       ipc.send(name, ...args);
@@ -27,6 +29,10 @@ contextBridge.exposeInMainWorld("sky", {
         "set",
         "connect",
         "models",
+        "speechModels",
+        "voiceModels",
+        "hearVoice",
+        "phone",
         "permissions",
         "testAccess",
         "shortcut",

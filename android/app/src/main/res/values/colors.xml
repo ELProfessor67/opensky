@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The names and colors of design/tokens.json. -->
+<resources>
+    <color name="text">#FFFFFF</color>
+    <color name="text_2">#D9D3E3FA</color>
+    <color name="on_light">#0A2350</color>
+    <color name="surface_top">#22365F</color>
+    <color name="surface_bottom">#101C3A</color>
+    <color name="line">#1FFFFFFF</color>
+    <color name="fill">#1CFFFFFF</color>
+    <color name="fill_hover">#30FFFFFF</color>
+    <color name="ice">#66D7FF</color>
+    <color name="sky">#268BFF</color>
+    <color name="indigo">#3844DF</color>
+    <color name="ok">#4FE0B0</color>
+    <color name="warn">#FFC861</color>
+</resources>

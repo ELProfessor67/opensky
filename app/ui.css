@@ -117,6 +117,9 @@ button svg {
 .two .btn {
   flex: 1;
 }
+.find + .two {
+  margin: 9px 0 6px;
+}
 .link {
   color: var(--color-text-2);
   font-size: var(--size-label);
@@ -559,4 +562,21 @@ button.ln:disabled {
   .st.go {
     animation: turn 2.4s steps(8) infinite !important;
   }
+}
+/* A camera needs dark squares on white with room around them. */
+.qrbox {
+  display: grid;
+  padding: 10px 0 6px;
+  place-items: center;
+}
+.qr {
+  background: var(--color-primary);
+  border-radius: var(--radius-tile);
+  display: block;
+  fill: var(--color-on-light);
+  shape-rendering: crispEdges;
+  width: 250px;
+}
+.qrbox + .tip {
+  text-align: center;
 }

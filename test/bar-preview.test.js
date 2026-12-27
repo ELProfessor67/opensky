@@ -117,6 +117,33 @@ function loadBar(options = {}) {
       stop() {}
       set() {}
     },
+    Speaker: class {
+      play(sound) {
+        sent.push(["heard", sound]);
+        return true;
+      }
+      stop() {
+        options.silent?.();
+      }
+    },
+    PhoneLink: class {
+      constructor(all) {
+        Object.assign(this, all, options.phone);
+      }
+      async take(message) {
+        sent.push(["took", message]);
+      }
+    },
+    ComputerSound: class {
+      hear(seconds) {
+        sent.push(["hear", seconds]);
+        return options.hear?.();
+      }
+      stop() {
+        options.unheard?.();
+      }
+    },
+    tip: (text, kind) => h("p.tip." + kind, null, text),
     loudness: () => 0,
     draw: (name) => element(name),
     drawScreen: (_, video) => video.srcObject.name,
@@ -189,6 +216,47 @@ test("one click dismisses a completed reply and leaves the next question usable"
   get("prompt").value = "What was the total?";
   await submit();
   assert.deepEqual(sent, [["hide"], ["command", "What was the total?"]]);
+});
+
+test("a spoken reply stays readable, with Stop in reach until it was said", async () => {
+  const { ui, get, text, sent } = loadBar();
+  await ui("end", { kind: "reply", text: "Over budget.", aloud: true });
+  await ui("busy", false);
+  assert.equal(text("words"), "Speaking");
+  assert.equal(text("sheet"), "Over budget.");
+  assert.equal(get("stop").hidden, false);
+  assert.equal(get("close-reply").hidden, true);
+  await ui("play", { id: 3, sound: [1] });
+  assert.deepEqual(sent, [
+    ["heard", [1]],
+    ["played", 3, true],
+  ]);
+  await ui("spoken");
+  assert.equal(get("stop").hidden, true);
+  assert.equal(get("close-reply").hidden, false);
+  assert.equal(text("sheet"), "Over budget.");
+});
+
+test("a reply that couldn’t be said is still there, with the reason", async () => {
+  const { ui, get, text } = loadBar();
+  await ui("end", { kind: "done", text: "Sent to Sam", aloud: true });
+  await ui("spoken", "Couldn’t say this out loud.");
+  assert.equal(text("sheet"), "Sent to SamCouldn’t say this out loud.");
+  assert.equal(get("stop").hidden, true);
+  assert.equal(get("sheet").hidden, false);
+});
+
+test("typing ends the voice and keeps the first letter", async () => {
+  let silenced = 0;
+  const { ui, get, key, sent } = loadBar({ silent: () => silenced++ });
+  await ui("end", { kind: "reply", text: "Over budget.", aloud: true });
+  key({ key: "h", target: {}, preventDefault() {} });
+  assert.equal(get("prompt").value, "h");
+  assert.deepEqual(sent, [["stop"]]);
+  assert.equal(silenced, 1);
+  // A late end of the voice changes nothing.
+  await ui("spoken", "Late problem");
+  assert.equal(get("sheet").children.length, 1);
 });
 
 test("reply dismissal never replaces Stop or acts on a newer sheet", async () => {
@@ -1140,6 +1208,22 @@ test("voice startup still stops when its current screen fails to play", async (t
   assert.equal(failed.track.stops, 1);
   await ui("reset");
   assert.equal(failed.track.stops, 1);
+});
+
+test("the microphone leaves out what this computer plays", async () => {
+  const asked = [];
+  const track = { stop() {} };
+  const { ui, submit } = loadBar({
+    getUserMedia: async ({ audio }) => {
+      asked.push(audio);
+      return { getAudioTracks: () => [track], getTracks: () => [track] };
+    },
+  });
+  await submit();
+  assert.equal(asked.length, 1);
+  // A wish, not `exact`. A microphone that can't do it still works.
+  assert.equal(asked[0].echoCancellation, "all");
+  await ui("reset");
 });
 
 test("a second press while voice connects opens no extra microphone", async () => {

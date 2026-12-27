@@ -323,6 +323,7 @@ function approve(
     anchor,
     globalKeys = true,
     listen,
+    remote,
     onClick,
     onShortcut,
     onVisible,
@@ -369,7 +370,8 @@ function approve(
       ready = 0,
       read = false,
       turned,
-      voice;
+      voice,
+      elsewhere;
     const trusted = (event) =>
       !panel.isDestroyed() &&
       event.sender === panel.webContents &&
@@ -415,6 +417,25 @@ function approve(
           if (!read) panel.webContents.send("page");
           else if (!repeats) finish(true, "allow");
         });
+      // A connected phone shows the same question. Paying, deleting and running
+      // commands need somebody at this computer, and so does a picture that is
+      // too large to send. Whoever answers first decides.
+      const shows = !picture || picture.length < 150000;
+      elsewhere = remote?.(
+        {
+          title: words.title,
+          details: words.details,
+          no: words.no,
+          yes: words.yes,
+          allow: !proposal.hand && shows,
+          picture: shows ? picture : undefined,
+        },
+        (yes) => {
+          if (pending !== panel) return;
+          if (!yes) finish(false, "no");
+          else if (!proposal.hand && shows) finish(true, "allow");
+        },
+      );
       // Start after the question is on screen. Only a whole “Allow” counts,
       // and paying, deleting and running commands can’t be allowed this way.
       if (listen)
@@ -439,6 +460,7 @@ function approve(
       ipcMain.off("opensky:read", reached);
       if (registered) globalShortcut.unregister(shortcut);
       voice?.close();
+      elsewhere?.close();
       if (!panel.isDestroyed()) panel.destroy();
       if (ready) onVisible?.(false);
       const allowed = answer && !!ready && !signal.aborted;

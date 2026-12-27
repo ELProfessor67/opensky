@@ -71,6 +71,9 @@ function noTranscript(client, pending) {
 const thinkingBlocks = 60;
 const onsetBlocks = 4;
 const previewBlocks = 15;
+// Half a second of quiet, and how often a longer thought may look like the end.
+const remotePause = 25;
+const remoteGuesses = 2;
 // Early guesses read a clip again after each short gap. Past half a minute,
 // wait for the end instead. A room that never goes quiet can't record forever.
 const guessBlocks = 1500;
@@ -116,6 +119,14 @@ class Speech {
     this.onPartial = onPartial;
     this.complete = complete;
   }
+  // A service that hears each clip charges for it, so there are no previews. The
+  // words are asked for early in the pause, to be there when it ends. Somebody
+  // who stops to think often would pay for that each time, so it has a limit.
+  useRemoteTranscription(recognize, onPartial, complete) {
+    this.useLocalTranscription(recognize, onPartial ?? (() => {}), complete);
+    this.pauseBlocks = remotePause;
+    this.remote = true;
+  }
   discardTranscript() {
     this.pending?.controller.abort();
     this.pending = null;
@@ -148,7 +159,10 @@ class Speech {
     // The work under way waits for this one, so it's worth the time anywhere.
     if (
       !this.undecided &&
-      (this.skipPreviews || this.parts.length > 150 || !this.quick)
+      (this.remote ||
+        this.skipPreviews ||
+        this.parts.length > 150 ||
+        !this.quick)
     )
       return;
     const controller = new AbortController();
@@ -192,7 +206,7 @@ class Speech {
     }
     return this.recognize(audio, signal);
   }
-  // Turn what was said so far into text, on this computer only.
+  // Turn what was said so far into text, where Settings says it happens.
   hear(last) {
     const controller = new AbortController();
     const pending = { controller, last };
@@ -262,8 +276,11 @@ class Speech {
   decide() {
     if (this.quiet < this.pauseBlocks || this.loud) return;
     const { pending } = this;
-    if (!pending)
-      return this.parts.length > guessBlocks ? undefined : this.hear(true);
+    if (!pending) {
+      if (this.parts.length > guessBlocks) return;
+      if (this.remote && this.attempts++ >= remoteGuesses) return;
+      return this.hear(true);
+    }
     if (!pending.settled || pending.stale) return;
     const { text, error, last } = pending;
     if (text) {
@@ -274,7 +291,7 @@ class Speech {
   end() {
     if (this.pending?.stale) this.discardTranscript();
     const { held, wordless } = this;
-    if (held && !this.pending) this.hear(true);
+    if ((held || this.remote) && !this.pending) this.hear(true);
     // The submitted turn now owns cancellation of the local request.
     const { pending } = this;
     this.pending = null;
@@ -389,6 +406,7 @@ class Speech {
       // server during longer dictation.
       if (
         this.recognize &&
+        !this.remote &&
         this.quiet === this.pauseBlocks - 7 &&
         (this.undecided || this.parts.length <= 150) &&
         this.attempts < (this.took > slow ? 1 : this.undecided ? Infinity : 2)

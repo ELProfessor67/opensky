@@ -2,18 +2,19 @@
 
 # Every screen
 
-111 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+144 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
-- [The bar](#the-bar) (11)
+- [The bar](#the-bar) (19)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (21)
+- [Settings](#settings) (34)
+- [Phone app](#phone-app) (11)
 - [Menus](#menus) (6)
-- [When something is off](#when-something-is-off) (16)
+- [When something is off](#when-something-is-off) (17)
 - [Updates](#updates) (5)
 - [Windows](#windows) (6)
 
@@ -273,6 +274,54 @@
 
 <img src="screens/bar-reply.jpg" width="500" alt="Reply" />
 
+### Speaking
+
+`bar-speaking` · The words stay in writing. Stop ends the voice at once.
+
+<img src="screens/bar-speaking.jpg" width="500" alt="Speaking" />
+
+### Asks back
+
+`bar-question` · It asks only when it can’t tell, then listens for the answer.
+
+<img src="screens/bar-question.jpg" width="500" alt="Asks back" />
+
+### Couldn’t say it
+
+`bar-mute` · The answer is still there to read.
+
+<img src="screens/bar-mute.jpg" width="500" alt="Couldn’t say it" />
+
+### Asked about a video, sound is off
+
+`bar-sound-off` · Says no honestly. Only this button or Settings turns it on.
+
+<img src="screens/bar-sound-off.jpg" width="500" alt="Asked about a video, sound is off" />
+
+### Hearing this computer
+
+`bar-sound` · Shown the whole time it listens. Stop ends it at once.
+
+<img src="screens/bar-sound.jpg" width="500" alt="Hearing this computer" />
+
+### Nothing was playing
+
+`bar-sound-silent` · Nothing is made up. They can try again.
+
+<img src="screens/bar-sound-silent.jpg" width="500" alt="Nothing was playing" />
+
+### Listening through the phone
+
+`bar-phone` · Windows · Names the phone.
+
+<img src="screens/bar-phone.jpg" width="500" alt="Listening through the phone" />
+
+### The phone went away
+
+`bar-phone-lost` · Windows · The computer never starts listening by itself.
+
+<img src="screens/bar-phone-lost.jpg" width="500" alt="The phone went away" />
+
 ### Long reply
 
 `bar-long` · Grows to a limit, then scrolls.
@@ -417,6 +466,60 @@
 
 <img src="screens/settings-voice-google.jpg" width="500" alt="Voice with a live conversation" />
 
+### Voice with an OpenRouter key
+
+`settings-voice-openrouter` · One row says where speech becomes text, and opens the choice.
+
+<img src="screens/settings-voice-openrouter.jpg" width="500" alt="Voice with an OpenRouter key" />
+
+### Hearing this computer is on
+
+`settings-voice-sound` · Off until they turn it on. Says when it listens and who gets the sound.
+
+<img src="screens/settings-voice-sound.jpg" width="500" alt="Hearing this computer is on" />
+
+### Speech to text
+
+`settings-speech` · This computer first. A model with the same key is one level down.
+
+<img src="screens/settings-speech.jpg" width="500" alt="Speech to text" />
+
+### Speech to text by OpenRouter
+
+`settings-speech-away` · Names who receives the voice, and that it costs money.
+
+<img src="screens/settings-speech-away.jpg" width="500" alt="Speech to text by OpenRouter" />
+
+### Speech models didn’t load
+
+`settings-speech-off` · This computer still works, and Try again is right there.
+
+<img src="screens/settings-speech-off.jpg" width="500" alt="Speech models didn’t load" />
+
+### Spoken replies
+
+`settings-speak` · Off until somebody picks a voice model. Those with many languages come first.
+
+<img src="screens/settings-speak.jpg" width="500" alt="Spoken replies" />
+
+### Spoken replies by OpenRouter
+
+`settings-speak-on` · Names who receives the words, and that it costs money.
+
+<img src="screens/settings-speak-on.jpg" width="500" alt="Spoken replies by OpenRouter" />
+
+### Choose a voice
+
+`settings-speak-voices` · The voices of the chosen model, with a way to hear one.
+
+<img src="screens/settings-speak-voices.jpg" width="500" alt="Choose a voice" />
+
+### Voice models didn’t load
+
+`settings-speak-off` · Nothing changes, and Try again is right there.
+
+<img src="screens/settings-speak-off.jpg" width="500" alt="Voice models didn’t load" />
+
 ### Language
 
 `settings-language` · Each language in its own script. Search for the rest.
@@ -471,6 +574,30 @@
 
 <img src="screens/settings-shortcut-taken.jpg" width="500" alt="Shortcut: already used" />
 
+### Add a phone
+
+`settings-phone` · Windows · Works once, for two minutes.
+
+<img src="screens/settings-phone.jpg" width="500" alt="Add a phone" />
+
+### A phone wants in
+
+`settings-phone-ask` · Windows · Scanning alone lets nobody in.
+
+<img src="screens/settings-phone-ask.jpg" width="500" alt="A phone wants in" />
+
+### Your phones
+
+`settings-phone-list` · Windows · Click one to connect again.
+
+<img src="screens/settings-phone-list.jpg" width="500" alt="Your phones" />
+
+### Phone connected
+
+`settings-phone-on` · Windows · Says where the sound is.
+
+<img src="screens/settings-phone-on.jpg" width="500" alt="Phone connected" />
+
 ### More
 
 `settings-more` · Everything most people never need.
@@ -500,6 +627,74 @@
 `settings-updates` · The version, when it last checked, one button.
 
 <img src="screens/settings-updates.jpg" width="500" alt="Updates" />
+
+## Phone app
+
+### Scan the code
+
+`phone-scan` · Windows · The camera picture never leaves the phone.
+
+<img src="screens/phone-scan.jpg" width="500" alt="Scan the code" />
+
+### Camera off
+
+`phone-off` · Windows · Says why it’s needed and how to turn it on.
+
+<img src="screens/phone-off.jpg" width="500" alt="Camera off" />
+
+### Waiting for a click
+
+`phone-wait` · Windows · The same four digits are on both screens.
+
+<img src="screens/phone-wait.jpg" width="500" alt="Waiting for a click" />
+
+### Not let in
+
+`phone-refused` · Windows · The way on is a new code.
+
+<img src="screens/phone-refused.jpg" width="500" alt="Not let in" />
+
+### Your computers
+
+`phone-list` · Windows · One tap connects again.
+
+<img src="screens/phone-list.jpg" width="500" alt="Your computers" />
+
+### Talking
+
+`phone-talk` · Windows · Your words, then what Opensky is doing.
+
+<img src="screens/phone-talk.jpg" width="500" alt="Talking" />
+
+### Muted
+
+`phone-muted` · Windows · Nobody has to guess who is listening.
+
+<img src="screens/phone-muted.jpg" width="500" alt="Muted" />
+
+### Live screen
+
+`phone-screen` · Windows · To watch only. Touching it does nothing.
+
+<img src="screens/phone-screen.jpg" width="500" alt="Live screen" />
+
+### A question
+
+`phone-ask` · Windows · The same words as on the computer.
+
+<img src="screens/phone-ask.jpg" width="500" alt="A question" />
+
+### A payment
+
+`phone-pay` · Windows · The phone can only say no.
+
+<img src="screens/phone-pay.jpg" width="500" alt="A payment" />
+
+### Connection lost
+
+`phone-lost` · Windows · Says what stopped and what to try.
+
+<img src="screens/phone-lost.jpg" width="500" alt="Connection lost" />
 
 ## Menus
 
@@ -618,6 +813,12 @@
 `off-server` · The two likely causes, then Try again.
 
 <img src="screens/off-server.jpg" width="500" alt="Server not answering" />
+
+### OpenRouter couldn’t hear them
+
+`off-speech` · Never switches by itself. Use this computer, or try again.
+
+<img src="screens/off-speech.jpg" width="500" alt="OpenRouter couldn’t hear them" />
 
 ### The AI’s answer can’t be used
 

@@ -512,6 +512,79 @@ const korean = {
   "Key saved on {computer}": "{computer}에 키 저장됨",
   "Your AI": "사용할 AI",
   Voice: "음성",
+  "Speech to text": "음성을 텍스트로 변환",
+  "{model}. Your voice goes to {service}.":
+    "{model}. 음성이 {service}(으)로 전송됩니다.",
+  "On {computer}. The sound is never saved or sent.":
+    "{computer}에서 처리합니다. 소리는 저장되거나 전송되지 않습니다.",
+  "Turned into text by {service}": "{service}에서 텍스트로 변환",
+  Speaking: "말하는 중",
+  "Hear what this computer plays": "이 컴퓨터에서 재생되는 소리 듣기",
+  "Off. Opensky only hears your microphone.":
+    "꺼짐. Opensky는 마이크 소리만 듣습니다.",
+  "Only when you ask about it, for up to 30 seconds. The sound goes to OpenRouter.":
+    "물어볼 때만 최대 30초 동안 듣습니다. 소리는 OpenRouter로 전송됩니다.",
+  "Only when you ask about it, for up to 30 seconds. Only the words go to OpenRouter.":
+    "물어볼 때만 최대 30초 동안 듣습니다. 텍스트만 OpenRouter로 전송됩니다.",
+  "I can’t hear what this computer plays":
+    "이 컴퓨터에서 재생되는 소리를 들을 수 없습니다",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to OpenRouter.":
+    "동영상이나 통화에 대해 물어보려면 켜세요. Opensky는 물어볼 때만 최대 30초 동안 듣습니다. 소리는 OpenRouter로 전송됩니다.",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. Only the words go to OpenRouter.":
+    "동영상이나 통화에 대해 물어보려면 켜세요. Opensky는 물어볼 때만 최대 30초 동안 듣습니다. 텍스트만 OpenRouter로 전송됩니다.",
+  "Hearing this computer": "컴퓨터 소리 듣는 중",
+  "Nothing was playing": "재생 중인 소리가 없었습니다",
+  "Start the video or the call, then try again.":
+    "동영상이나 통화를 시작한 다음 다시 시도하세요.",
+  "Opensky couldn’t hear this computer.":
+    "Opensky가 컴퓨터 소리를 들을 수 없습니다.",
+  "Hi, I’m Opensky. This is how I sound.":
+    "안녕하세요, Opensky입니다. 제 목소리는 이렇습니다.",
+  "Couldn’t say this out loud.": "소리 내어 말하지 못했습니다.",
+  "OpenRouter isn’t answering.": "OpenRouter가 응답하지 않습니다.",
+  "Check your OpenRouter API key.": "OpenRouter API 키를 확인하세요.",
+  "OpenRouter needs more credits.": "OpenRouter 크레딧이 더 필요합니다.",
+  "OpenRouter rate limit reached. Try again shortly.":
+    "OpenRouter 사용 한도에 도달했습니다. 잠시 후 다시 시도하세요.",
+  "Choose another voice or model.": "다른 음성이나 모델을 선택하세요.",
+  "Check your speakers or headphones.": "스피커나 헤드폰을 확인하세요.",
+  "English only": "영어만 지원",
+  "Several languages": "여러 언어 지원",
+  "{count} languages. Answers quickly.": "{count}개 언어. 빠르게 답합니다.",
+  "{count} languages": "{count}개 언어",
+  "Spoken replies": "음성 답변",
+  "{model}. Replies go to {service}.":
+    "{model}. 답변이 {service}(으)로 전송됩니다.",
+  "Off. Opensky answers in writing.": "꺼짐. Opensky가 글로 답합니다.",
+  "If you pick one, what Opensky says goes to OpenRouter and the company that runs the model. OpenRouter charges for it.":
+    "하나를 선택하면 Opensky가 말하는 내용이 OpenRouter와 모델을 운영하는 회사로 전송됩니다. OpenRouter에서 요금을 청구합니다.",
+  "What Opensky says goes to OpenRouter and {company}. OpenRouter charges for it.":
+    "Opensky가 말하는 내용이 OpenRouter와 {company}(으)로 전송됩니다. OpenRouter에서 요금을 청구합니다.",
+  "What Opensky says goes to OpenRouter and the company that runs the model. OpenRouter charges for it.":
+    "Opensky가 말하는 내용이 OpenRouter와 모델을 운영하는 회사로 전송됩니다. OpenRouter에서 요금을 청구합니다.",
+  "Opensky answers in writing.": "Opensky가 글로 답합니다.",
+  "Search voices": "음성 검색",
+  "Hear this voice": "이 음성 듣기",
+  "Your voice goes to {service} until you stop. This can cost money.":
+    "중지할 때까지 음성이 {service}(으)로 전송됩니다. 요금이 발생할 수 있습니다.",
+  "With your OpenRouter key": "내 OpenRouter 키 사용",
+  "If you pick one, your voice goes to OpenRouter and the company that runs the model. OpenRouter charges for it.":
+    "하나를 선택하면 음성이 OpenRouter와 모델을 운영하는 회사로 전송됩니다. OpenRouter에서 요금을 청구합니다.",
+  "Your voice goes to OpenRouter and {company}. OpenRouter charges for it.":
+    "음성이 OpenRouter와 {company}(으)로 전송됩니다. OpenRouter에서 요금을 청구합니다.",
+  "Your voice goes to OpenRouter and the company that runs the model. OpenRouter charges for it.":
+    "음성이 OpenRouter와 모델을 운영하는 회사로 전송됩니다. OpenRouter에서 요금을 청구합니다.",
+  "Couldn’t load the models. Check your internet connection.":
+    "모델을 불러오지 못했습니다. 인터넷 연결을 확인하세요.",
+  "Private and free. Works offline.":
+    "비공개이며 무료입니다. 오프라인에서도 작동합니다.",
+  "Couldn’t hear you through OpenRouter":
+    "OpenRouter를 통해 음성을 듣지 못했습니다",
+  "Nothing was done. You can still type.":
+    "실행된 작업이 없습니다. 텍스트 입력은 계속 사용할 수 있습니다.",
+  "Use {computer}": "{computer} 사용",
+  "OpenRouter took more than {seconds} seconds to turn speech into text.":
+    "OpenRouter가 {seconds}초 안에 음성을 텍스트로 변환하지 못했습니다.",
   "Heard by {service}": "{service}에서 음성 인식",
   "Turned into text on {computer}": "{computer}에서 텍스트로 변환",
   "Ask before": "먼저 확인할 작업",
@@ -951,6 +1024,54 @@ const korean = {
     "로컬 모델이 {seconds}초 안에 응답하지 않았습니다. 더 작은 모델을 사용하거나 요청을 줄여 보세요.",
   "Choose an installed Ollama model with vision support.":
     "설치된 Ollama 모델 중 화면을 볼 수 있는 모델을 선택하세요.",
+  Phone: "휴대폰",
+  "{phone} is connected": "{phone} 연결됨",
+  "Talk to Opensky from your phone": "휴대폰으로 Opensky와 대화하기",
+  "Let {phone} use this computer?":
+    "{phone}에서 이 컴퓨터를 사용하도록 허용할까요?",
+  "It can give Opensky requests, hear its replies and watch your screen. Allow it only if the phone shows {digits}.":
+    "Opensky에 요청하고, 답변을 듣고, 화면을 볼 수 있습니다. 휴대폰에 {digits}이(가) 표시될 때만 허용하세요.",
+  "Scan this with the Opensky app on your phone. The code works once, for 2 minutes.":
+    "휴대폰의 Opensky 앱으로 스캔하세요. 코드는 2분 동안 한 번만 쓸 수 있습니다.",
+  "Code to scan": "스캔할 코드",
+  "The microphone and Opensky’s voice are on the phone.":
+    "마이크와 Opensky의 목소리가 휴대폰에서 작동합니다.",
+  "Phone can watch the screen": "휴대폰에서 화면 보기 허용",
+  "Watching now. The picture goes only to the phone.":
+    "지금 보는 중입니다. 화면은 휴대폰으로만 전송됩니다.",
+  "The picture goes only to the phone.": "화면은 휴대폰으로만 전송됩니다.",
+  "Remove phone": "휴대폰 삭제",
+  "Remove {phone}": "{phone} 삭제",
+  Disconnect: "연결 끊기",
+  "Connecting…": "연결 중…",
+  "Ready. Click to connect.": "준비됨. 클릭하여 연결하세요.",
+  "Open Opensky on the phone first": "먼저 휴대폰에서 Opensky를 여세요",
+  "Open Opensky on the phone first.": "먼저 휴대폰에서 Opensky를 여세요.",
+  "Uses your Wi-Fi if both are on it, and the internet otherwise. Sound and picture are encrypted and go straight to the phone. A public relay only helps the two find each other.":
+    "둘 다 같은 Wi-Fi에 있으면 Wi-Fi를, 아니면 인터넷을 사용합니다. 소리와 화면은 암호화되어 휴대폰으로 바로 전송됩니다. 공개 중계 서버는 서로를 찾는 데만 쓰입니다.",
+  "Add a phone": "휴대폰 추가",
+  "{phone} disconnected": "{phone} 연결이 끊어졌습니다",
+  "Couldn’t connect to {phone}": "{phone}에 연결하지 못했습니다",
+  "Check that Opensky is open on the phone and that both are online. Some mobile networks don’t allow a direct connection. The same Wi-Fi works best.":
+    "휴대폰에서 Opensky가 열려 있고 둘 다 온라인인지 확인하세요. 일부 모바일 네트워크는 직접 연결을 허용하지 않습니다. 같은 Wi-Fi가 가장 확실합니다.",
+  "Opensky stopped. The microphone here is still off.":
+    "Opensky가 중지되었습니다. 이 컴퓨터의 마이크는 여전히 꺼져 있습니다.",
+  "The microphone here is still off.":
+    "이 컴퓨터의 마이크는 여전히 꺼져 있습니다.",
+  "Listen here": "여기서 듣기",
+  "Connect again": "다시 연결",
+  "Turn on Voice in Settings to talk from your phone.":
+    "휴대폰으로 말하려면 설정에서 음성을 켜세요.",
+  "Remove a phone first. Opensky keeps up to eight.":
+    "먼저 휴대폰을 하나 삭제하세요. 최대 8대까지 저장됩니다.",
+  "That phone isn’t in the list any more.":
+    "그 휴대폰은 더 이상 목록에 없습니다.",
+  "Unlock the system key store to add a phone.":
+    "휴대폰을 추가하려면 시스템 키 저장소의 잠금을 해제하세요.",
+  "The phone isn’t connected any more.": "휴대폰 연결이 끊어졌습니다.",
+  "Don’t allow": "허용 안 함",
+  "If there’s no direct way, your TURN server passes them on, still encrypted.":
+    "직접 연결할 방법이 없으면 TURN 서버가 암호화된 상태 그대로 전달합니다.",
 };
 
 const simplifiedChinese = {
@@ -1420,6 +1541,72 @@ const simplifiedChinese = {
   "Key saved on {computer}": "密钥已保存在{computer}上",
   "Your AI": "你的 AI",
   Voice: "语音",
+  "Speech to text": "语音转文字",
+  "{model}. Your voice goes to {service}.":
+    "{model}。你的声音会发送给 {service}。",
+  "On {computer}. The sound is never saved or sent.":
+    "在{computer}上处理。声音不会被保存或发送。",
+  "Turned into text by {service}": "由 {service} 转成文字",
+  Speaking: "正在朗读",
+  "Hear what this computer plays": "聆听这台电脑播放的声音",
+  "Off. Opensky only hears your microphone.": "已关闭。Opensky 只听麦克风。",
+  "Only when you ask about it, for up to 30 seconds. The sound goes to OpenRouter.":
+    "仅在你问到时聆听，最长 30 秒。声音会发送给 OpenRouter。",
+  "Only when you ask about it, for up to 30 seconds. Only the words go to OpenRouter.":
+    "仅在你问到时聆听，最长 30 秒。只有文字会发送给 OpenRouter。",
+  "I can’t hear what this computer plays": "我听不到这台电脑播放的声音",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to OpenRouter.":
+    "打开后即可询问视频或通话的内容。Opensky 仅在你问到时聆听，最长 30 秒。声音会发送给 OpenRouter。",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. Only the words go to OpenRouter.":
+    "打开后即可询问视频或通话的内容。Opensky 仅在你问到时聆听，最长 30 秒。只有文字会发送给 OpenRouter。",
+  "Hearing this computer": "正在聆听电脑声音",
+  "Nothing was playing": "没有正在播放的声音",
+  "Start the video or the call, then try again.":
+    "请先开始播放视频或通话，然后重试。",
+  "Opensky couldn’t hear this computer.": "Opensky 听不到这台电脑的声音。",
+  "Hi, I’m Opensky. This is how I sound.":
+    "你好，我是 Opensky。这就是我的声音。",
+  "Couldn’t say this out loud.": "无法朗读这段内容。",
+  "OpenRouter isn’t answering.": "OpenRouter 没有响应。",
+  "Check your OpenRouter API key.": "请检查你的 OpenRouter API 密钥。",
+  "OpenRouter needs more credits.": "OpenRouter 余额不足。",
+  "OpenRouter rate limit reached. Try again shortly.":
+    "已达到 OpenRouter 速率限制。请稍后重试。",
+  "Choose another voice or model.": "请选择其他声音或模型。",
+  "Check your speakers or headphones.": "请检查扬声器或耳机。",
+  "English only": "仅支持英语",
+  "Several languages": "支持多种语言",
+  "{count} languages. Answers quickly.": "{count} 种语言。响应迅速。",
+  "{count} languages": "{count} 种语言",
+  "Spoken replies": "朗读回复",
+  "{model}. Replies go to {service}.": "{model}。回复会发送给 {service}。",
+  "Off. Opensky answers in writing.": "已关闭。Opensky 以文字回复。",
+  "If you pick one, what Opensky says goes to OpenRouter and the company that runs the model. OpenRouter charges for it.":
+    "选择后，Opensky 朗读的内容会发送给 OpenRouter 和运行该模型的公司。OpenRouter 会收取费用。",
+  "What Opensky says goes to OpenRouter and {company}. OpenRouter charges for it.":
+    "Opensky 朗读的内容会发送给 OpenRouter 和 {company}。OpenRouter 会收取费用。",
+  "What Opensky says goes to OpenRouter and the company that runs the model. OpenRouter charges for it.":
+    "Opensky 朗读的内容会发送给 OpenRouter 和运行该模型的公司。OpenRouter 会收取费用。",
+  "Opensky answers in writing.": "Opensky 以文字回复。",
+  "Search voices": "搜索声音",
+  "Hear this voice": "试听这个声音",
+  "Your voice goes to {service} until you stop. This can cost money.":
+    "在你停止之前，声音会持续发送给 {service}。可能会产生费用。",
+  "With your OpenRouter key": "使用你的 OpenRouter 密钥",
+  "If you pick one, your voice goes to OpenRouter and the company that runs the model. OpenRouter charges for it.":
+    "选择其中一个后，你的声音会发送给 OpenRouter 和运行该模型的公司。OpenRouter 会收取费用。",
+  "Your voice goes to OpenRouter and {company}. OpenRouter charges for it.":
+    "你的声音会发送给 OpenRouter 和 {company}。OpenRouter 会收取费用。",
+  "Your voice goes to OpenRouter and the company that runs the model. OpenRouter charges for it.":
+    "你的声音会发送给 OpenRouter 和运行该模型的公司。OpenRouter 会收取费用。",
+  "Couldn’t load the models. Check your internet connection.":
+    "无法加载模型。请检查网络连接。",
+  "Private and free. Works offline.": "私密且免费。可离线使用。",
+  "Couldn’t hear you through OpenRouter": "无法通过 OpenRouter 听到你的声音",
+  "Nothing was done. You can still type.": "未执行任何操作。你仍可以输入文字。",
+  "Use {computer}": "使用{computer}",
+  "OpenRouter took more than {seconds} seconds to turn speech into text.":
+    "OpenRouter 未能在 {seconds} 秒内将语音转成文字。",
   "Heard by {service}": "由 {service} 聆听",
   "Turned into text on {computer}": "在{computer}上转成文字",
   "Ask before": "操作前询问",
@@ -1901,6 +2088,51 @@ const simplifiedChinese = {
     "本地模型超过 {seconds} 秒未回复。请换用更小的模型或缩短请求。",
   "Choose an installed Ollama model with vision support.":
     "请从已安装的 Ollama 模型中选择能看懂屏幕内容的模型。",
+  Phone: "手机",
+  "{phone} is connected": "已连接 {phone}",
+  "Talk to Opensky from your phone": "用手机与 Opensky 对话",
+  "Let {phone} use this computer?": "允许 {phone} 使用这台电脑吗？",
+  "It can give Opensky requests, hear its replies and watch your screen. Allow it only if the phone shows {digits}.":
+    "它可以向 Opensky 提出请求、听到回答并查看你的屏幕。仅当手机显示 {digits} 时才允许。",
+  "Scan this with the Opensky app on your phone. The code works once, for 2 minutes.":
+    "用手机上的 Opensky 应用扫描。此代码只能使用一次，有效期 2 分钟。",
+  "Code to scan": "要扫描的代码",
+  "The microphone and Opensky’s voice are on the phone.":
+    "麦克风和 Opensky 的声音都在手机上。",
+  "Phone can watch the screen": "手机可以查看屏幕",
+  "Watching now. The picture goes only to the phone.":
+    "正在查看。画面只会发送到手机。",
+  "The picture goes only to the phone.": "画面只会发送到手机。",
+  "Remove phone": "移除手机",
+  "Remove {phone}": "移除 {phone}",
+  Disconnect: "断开连接",
+  "Connecting…": "正在连接…",
+  "Ready. Click to connect.": "已就绪。点按即可连接。",
+  "Open Opensky on the phone first": "请先在手机上打开 Opensky",
+  "Open Opensky on the phone first.": "请先在手机上打开 Opensky。",
+  "Uses your Wi-Fi if both are on it, and the internet otherwise. Sound and picture are encrypted and go straight to the phone. A public relay only helps the two find each other.":
+    "两台设备在同一 Wi-Fi 时使用 Wi-Fi，否则使用互联网。声音和画面经过加密，直接发送到手机。公共中继只用来帮助两者找到对方。",
+  "Add a phone": "添加手机",
+  "{phone} disconnected": "{phone} 已断开连接",
+  "Couldn’t connect to {phone}": "无法连接到 {phone}",
+  "Check that Opensky is open on the phone and that both are online. Some mobile networks don’t allow a direct connection. The same Wi-Fi works best.":
+    "请确认手机上已打开 Opensky，且两台设备都已联网。有些移动网络不允许直接连接，使用同一 Wi-Fi 最可靠。",
+  "Opensky stopped. The microphone here is still off.":
+    "Opensky 已停止。这台电脑的麦克风仍处于关闭状态。",
+  "The microphone here is still off.": "这台电脑的麦克风仍处于关闭状态。",
+  "Listen here": "在这里聆听",
+  "Connect again": "重新连接",
+  "Turn on Voice in Settings to talk from your phone.":
+    "要用手机说话，请在设置中打开语音。",
+  "Remove a phone first. Opensky keeps up to eight.":
+    "请先移除一部手机。Opensky 最多保存八部。",
+  "That phone isn’t in the list any more.": "该手机已不在列表中。",
+  "Unlock the system key store to add a phone.":
+    "要添加手机，请先解锁系统密钥存储。",
+  "The phone isn’t connected any more.": "手机已断开连接。",
+  "Don’t allow": "不允许",
+  "If there’s no direct way, your TURN server passes them on, still encrypted.":
+    "如果无法直接连接，将由你的 TURN 服务器转发，内容仍然加密。",
 };
 
 const traditionalChinese = {
@@ -2370,6 +2602,72 @@ const traditionalChinese = {
   "Key saved on {computer}": "金鑰已儲存在{computer}上",
   "Your AI": "你的 AI",
   Voice: "語音",
+  "Speech to text": "語音轉文字",
+  "{model}. Your voice goes to {service}.":
+    "{model}。你的聲音會傳送給 {service}。",
+  "On {computer}. The sound is never saved or sent.":
+    "在{computer}上處理。聲音不會被儲存或傳送。",
+  "Turned into text by {service}": "由 {service} 轉成文字",
+  Speaking: "正在朗讀",
+  "Hear what this computer plays": "聆聽這台電腦播放的聲音",
+  "Off. Opensky only hears your microphone.": "已關閉。Opensky 只聽麥克風。",
+  "Only when you ask about it, for up to 30 seconds. The sound goes to OpenRouter.":
+    "僅在你問到時聆聽，最長 30 秒。聲音會傳送給 OpenRouter。",
+  "Only when you ask about it, for up to 30 seconds. Only the words go to OpenRouter.":
+    "僅在你問到時聆聽，最長 30 秒。只有文字會傳送給 OpenRouter。",
+  "I can’t hear what this computer plays": "我聽不到這台電腦播放的聲音",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to OpenRouter.":
+    "開啟後即可詢問影片或通話的內容。Opensky 僅在你問到時聆聽，最長 30 秒。聲音會傳送給 OpenRouter。",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. Only the words go to OpenRouter.":
+    "開啟後即可詢問影片或通話的內容。Opensky 僅在你問到時聆聽，最長 30 秒。只有文字會傳送給 OpenRouter。",
+  "Hearing this computer": "正在聆聽電腦聲音",
+  "Nothing was playing": "沒有正在播放的聲音",
+  "Start the video or the call, then try again.":
+    "請先開始播放影片或通話，然後重試。",
+  "Opensky couldn’t hear this computer.": "Opensky 聽不到這台電腦的聲音。",
+  "Hi, I’m Opensky. This is how I sound.":
+    "你好，我是 Opensky。這就是我的聲音。",
+  "Couldn’t say this out loud.": "無法朗讀這段內容。",
+  "OpenRouter isn’t answering.": "OpenRouter 沒有回應。",
+  "Check your OpenRouter API key.": "請檢查你的 OpenRouter API 金鑰。",
+  "OpenRouter needs more credits.": "OpenRouter 額度不足。",
+  "OpenRouter rate limit reached. Try again shortly.":
+    "已達到 OpenRouter 速率限制。請稍後再試。",
+  "Choose another voice or model.": "請選擇其他聲音或模型。",
+  "Check your speakers or headphones.": "請檢查喇叭或耳機。",
+  "English only": "僅支援英文",
+  "Several languages": "支援多種語言",
+  "{count} languages. Answers quickly.": "{count} 種語言。回應迅速。",
+  "{count} languages": "{count} 種語言",
+  "Spoken replies": "朗讀回覆",
+  "{model}. Replies go to {service}.": "{model}。回覆會傳送給 {service}。",
+  "Off. Opensky answers in writing.": "已關閉。Opensky 以文字回覆。",
+  "If you pick one, what Opensky says goes to OpenRouter and the company that runs the model. OpenRouter charges for it.":
+    "選擇後，Opensky 朗讀的內容會傳送給 OpenRouter 和執行該模型的公司。OpenRouter 會收取費用。",
+  "What Opensky says goes to OpenRouter and {company}. OpenRouter charges for it.":
+    "Opensky 朗讀的內容會傳送給 OpenRouter 和 {company}。OpenRouter 會收取費用。",
+  "What Opensky says goes to OpenRouter and the company that runs the model. OpenRouter charges for it.":
+    "Opensky 朗讀的內容會傳送給 OpenRouter 和執行該模型的公司。OpenRouter 會收取費用。",
+  "Opensky answers in writing.": "Opensky 以文字回覆。",
+  "Search voices": "搜尋聲音",
+  "Hear this voice": "試聽這個聲音",
+  "Your voice goes to {service} until you stop. This can cost money.":
+    "在你停止之前，聲音會持續傳送給 {service}。可能會產生費用。",
+  "With your OpenRouter key": "使用你的 OpenRouter 金鑰",
+  "If you pick one, your voice goes to OpenRouter and the company that runs the model. OpenRouter charges for it.":
+    "選擇其中一個後，你的聲音會傳送給 OpenRouter 和執行該模型的公司。OpenRouter 會收取費用。",
+  "Your voice goes to OpenRouter and {company}. OpenRouter charges for it.":
+    "你的聲音會傳送給 OpenRouter 和 {company}。OpenRouter 會收取費用。",
+  "Your voice goes to OpenRouter and the company that runs the model. OpenRouter charges for it.":
+    "你的聲音會傳送給 OpenRouter 和執行該模型的公司。OpenRouter 會收取費用。",
+  "Couldn’t load the models. Check your internet connection.":
+    "無法載入模型。請檢查網路連線。",
+  "Private and free. Works offline.": "私密且免費。可離線使用。",
+  "Couldn’t hear you through OpenRouter": "無法透過 OpenRouter 聽到你的聲音",
+  "Nothing was done. You can still type.": "未執行任何操作。你仍可以輸入文字。",
+  "Use {computer}": "使用{computer}",
+  "OpenRouter took more than {seconds} seconds to turn speech into text.":
+    "OpenRouter 未能在 {seconds} 秒內將語音轉成文字。",
   "Heard by {service}": "由 {service} 聆聽",
   "Turned into text on {computer}": "在{computer}上轉成文字",
   "Ask before": "操作前詢問",
@@ -2852,6 +3150,51 @@ const traditionalChinese = {
     "本機模型超過 {seconds} 秒仍未回覆。請改用較小的模型或縮短請求。",
   "Choose an installed Ollama model with vision support.":
     "請從已安裝的 Ollama 模型中選擇能看懂螢幕內容的模型。",
+  Phone: "手機",
+  "{phone} is connected": "已連接 {phone}",
+  "Talk to Opensky from your phone": "用手機與 Opensky 對話",
+  "Let {phone} use this computer?": "允許 {phone} 使用這台電腦嗎？",
+  "It can give Opensky requests, hear its replies and watch your screen. Allow it only if the phone shows {digits}.":
+    "它可以向 Opensky 提出要求、聽到回答並查看你的螢幕。只有在手機顯示 {digits} 時才允許。",
+  "Scan this with the Opensky app on your phone. The code works once, for 2 minutes.":
+    "用手機上的 Opensky App 掃描。此代碼只能使用一次，有效 2 分鐘。",
+  "Code to scan": "要掃描的代碼",
+  "The microphone and Opensky’s voice are on the phone.":
+    "麥克風和 Opensky 的聲音都在手機上。",
+  "Phone can watch the screen": "手機可以查看螢幕",
+  "Watching now. The picture goes only to the phone.":
+    "正在查看。畫面只會傳送到手機。",
+  "The picture goes only to the phone.": "畫面只會傳送到手機。",
+  "Remove phone": "移除手機",
+  "Remove {phone}": "移除 {phone}",
+  Disconnect: "中斷連線",
+  "Connecting…": "正在連線…",
+  "Ready. Click to connect.": "已就緒。按一下即可連線。",
+  "Open Opensky on the phone first": "請先在手機上開啟 Opensky",
+  "Open Opensky on the phone first.": "請先在手機上開啟 Opensky。",
+  "Uses your Wi-Fi if both are on it, and the internet otherwise. Sound and picture are encrypted and go straight to the phone. A public relay only helps the two find each other.":
+    "兩台裝置在同一 Wi-Fi 時使用 Wi-Fi，否則使用網際網路。聲音和畫面經過加密，直接傳送到手機。公共中繼只用來協助兩者找到對方。",
+  "Add a phone": "新增手機",
+  "{phone} disconnected": "{phone} 已中斷連線",
+  "Couldn’t connect to {phone}": "無法連線到 {phone}",
+  "Check that Opensky is open on the phone and that both are online. Some mobile networks don’t allow a direct connection. The same Wi-Fi works best.":
+    "請確認手機上已開啟 Opensky，且兩台裝置都已連上網路。有些行動網路不允許直接連線，使用同一 Wi-Fi 最可靠。",
+  "Opensky stopped. The microphone here is still off.":
+    "Opensky 已停止。這台電腦的麥克風仍為關閉狀態。",
+  "The microphone here is still off.": "這台電腦的麥克風仍為關閉狀態。",
+  "Listen here": "在這裡聆聽",
+  "Connect again": "重新連線",
+  "Turn on Voice in Settings to talk from your phone.":
+    "若要用手機說話，請在設定中開啟語音。",
+  "Remove a phone first. Opensky keeps up to eight.":
+    "請先移除一部手機。Opensky 最多保存八部。",
+  "That phone isn’t in the list any more.": "該手機已不在清單中。",
+  "Unlock the system key store to add a phone.":
+    "若要新增手機，請先解鎖系統金鑰儲存區。",
+  "The phone isn’t connected any more.": "手機已中斷連線。",
+  "Don’t allow": "不允許",
+  "If there’s no direct way, your TURN server passes them on, still encrypted.":
+    "如果無法直接連線，將由你的 TURN 伺服器轉送，內容仍然加密。",
 };
 
 const translations = {

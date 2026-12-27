@@ -44,6 +44,7 @@ if (needsX11Relaunch(process.env, process.argv, process.platform))
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
 
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
@@ -77,7 +78,20 @@ const {
 } = require("./local-services");
 const { WhisperServer } = require("./whisper");
 const { Subscription, Server } = require("./codex");
-const { OpenRouter, OpenRouterText, catalog } = require("./openrouter");
+const {
+  OpenRouter,
+  OpenRouterText,
+  OpenRouterSpeech,
+  catalog,
+} = require("./openrouter");
+const { speechModels, transcribeAway } = require("./router-speech");
+const {
+  voiceModels,
+  firstVoice,
+  opening,
+  sayAway,
+  speakAway,
+} = require("./router-voice");
 const { OpenAI, Google } = require("./openai");
 const { TrustedRouter, trustedRouterModels } = require("./trustedrouter");
 const {
@@ -107,7 +121,9 @@ const {
 const { computerCheck, desktopCommand } = require("./diagnostics");
 const { setOption } = require("./options");
 const { checkKey, inspectServer, localServer } = require("./connections");
-const { trouble, unanswered, unsure } = require("./trouble");
+const { trouble, unanswered, unsure, kind: troubleKind } = require("./trouble");
+const { heardWords } = require("./hear-tool");
+const { wave } = require("./speech");
 const { serviceName, isLive } = require("./ai");
 const { Hotkey, labels } = require("./hotkey");
 const { useConnectorFolder, installConnector } = require("./connector");
@@ -171,6 +187,8 @@ const {
 } = require("./controls/review");
 const { paste } = require("./paste");
 const { createShare, WorkScreen } = require("./share");
+const { Phones, readPhones, writePhones } = require("./phone/phones");
+const { iceServers, qrRows, relays } = require("./phone/setup");
 const { capturesOff } = require("./windows-capture");
 const { Login, LOGIN_FLAG } = require("./login");
 const { trustSystem } = require("./certificates");
@@ -301,12 +319,106 @@ let toBar = (...message) => bar.webContents.send(...message);
 const ui = (name, data) => bar && !bar.isDestroyed() && toBar("ui", name, data);
 // What the menu says while something happens.
 let doingNow = "";
+// Phones that may use this computer, once the app is ready.
+let phones;
+const phoneServers = iceServers({ ...process.env, ...providerEnv });
+const phoneTurn =
+  typeof phoneServers === "function" || phoneServers.some((s) => s.credential);
+function openPhones() {
+  phones = new Phones({
+    name: os.hostname(),
+    saved: readPhones(config.phones, safeStorage),
+    port: config.phonePort,
+    save: (list) =>
+      write({ ...config, phones: writePhones(list, safeStorage) }),
+    savePort: (port) => {
+      if (port !== config.phonePort) write({ ...config, phonePort: port });
+    },
+    ice: phoneServers,
+    relays: relays(process.env),
+    changed: () => refreshSettings(),
+    link: (message) => ui("phone", message),
+    heard: phoneAsked,
+    connected: phoneConnected,
+    ended: phoneEnded,
+    mayWatch: () => config.phoneScreen !== false,
+    log: (why) => console.warn("Couldn't connect the phone: " + why),
+  });
+  phones.listen().catch(() => {});
+}
+async function phoneConnected() {
+  stop();
+  await listenThroughPhone();
+}
+// The bar has to be in view while Opensky listens, so Stop is too.
+async function listenThroughPhone() {
+  if (voice || busy) return;
+  ui("phone", { t: "show" });
+  await show({ listen: false });
+  if (!phones.linked || voice || busy) return;
+  if (config.voice === false)
+    return end(
+      "note",
+      tr("Turn on Voice in Settings to talk from your phone."),
+    );
+  ui("listen");
+}
+function phoneAsked({ t, on }) {
+  if (t === "stop") stop();
+  else if (t === "listen") listenThroughPhone();
+  else if (t === "screen") watchFromPhone(on === true);
+}
+function watchFromPhone(on) {
+  const phone = phones?.linked;
+  if (!phone) return;
+  if (on && config.phoneScreen === false)
+    return phones.say({ t: "watching", on: false });
+  phone.wants = on;
+  ui("phone", { t: "screen", call: phone.call, on });
+}
+// A phone that went away takes its microphone along. This computer's own never
+// takes over by itself, because nobody here asked for that.
+function phoneEnded(phone, why, linked) {
+  phone.wants = false;
+  lastPhone = phone.id;
+  if (!linked && why !== "lost") return;
+  const worked = busy || voice;
+  if (linked) stop();
+  if (why !== "lost") return;
+  end("notice", {
+    title: linked
+      ? tr("{phone} disconnected", { phone: phone.name })
+      : tr("Couldn’t connect to {phone}", { phone: phone.name }),
+    text: !linked
+      ? tr(
+          "Check that Opensky is open on the phone and that both are online. Some mobile networks don’t allow a direct connection. The same Wi-Fi works best.",
+        )
+      : worked
+        ? tr("Opensky stopped. The microphone here is still off.")
+        : tr("The microphone here is still off."),
+    left: { label: tr("Listen here"), act: "listen" },
+    right: { label: tr("Connect again"), act: "phone:again" },
+  });
+}
+let lastPhone;
+const phoneSettings = () => {
+  if (!phones) return;
+  const { code, ...state } = phones.state();
+  return {
+    ...state,
+    code: code && qrRows(code),
+    connected: phones.linked?.name || "",
+    watching: !!phones.linked?.watching,
+    watch: config.phoneScreen !== false,
+    turn: phoneTurn,
+  };
+};
 const status = (text) => {
   doingNow = text;
   ui("status", text);
 };
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
-function end(kind, data) {
+function end(kind, data, aloud = false) {
   // On a desktop that Opensky doesn't support, its own dialogs look like the
   // person taking over. Carrying on would only bring back the same dialog.
   if (
@@ -323,7 +435,9 @@ function end(kind, data) {
   }
   ui("end", {
     kind,
-    ...(kind === "notice" ? { notice: data } : { text: data }),
+    ...(kind === "notice"
+      ? { notice: data }
+      : { text: data, ...(aloud && { aloud }) }),
   });
   // The practice in setup moves on when a request has worked.
   setup?.ended(kind);
@@ -643,6 +757,7 @@ const guard = new Guard({
             : layout.anchor(),
         globalKeys,
         listen: spoken ? listenForAnswer : undefined,
+        remote: phones?.linked ? (...ask) => phones.ask(...ask) : undefined,
         onEnd: (why, question) => {
           answered = { why, question, effect: proposal.kind };
         },
@@ -874,8 +989,45 @@ function change(name, value) {
   const next = setOption(config, name, value);
   if (name === "autoListen" && value && config.voice === false)
     throw Error("Turn on Voice first.");
+  if (["spokenModel", "spokenVoice"].includes(name)) {
+    const model = voiceList.find((m) => m.id === next.spokenModel);
+    // Only what OpenRouter offers, and only while it's the AI in use.
+    if (
+      provider() !== "openrouter" ||
+      (next.spokenModel && !model) ||
+      (name === "spokenVoice" && !model?.voices.includes(value))
+    )
+      throw Error("That setting couldn’t be changed.");
+    if (name === "spokenModel") forgetSpoken(next);
+    if (name === "spokenModel" && model)
+      Object.assign(next, {
+        spokenModel: value,
+        spokenVoice: firstVoice(
+          model.voices,
+          languageCode(config.language) === "auto"
+            ? app.getLocale()
+            : languageCode(config.language),
+        ),
+        spokenFormat: model.format,
+      });
+  }
+  if (name === "routerSpeech") {
+    if (provider() !== "openrouter")
+      throw Error("That setting couldn’t be changed.");
+    // Listening as soon as the bar opens was a yes to this computer only.
+    if (value && !speechAway() && next.autoListen) delete next.autoListen;
+    // So was hearing what this computer plays.
+    if (value && !speechAway()) delete next.hearComputer;
+  }
+  if (name === "hearComputer" && !canHearComputer())
+    throw Error("That setting couldn’t be changed.");
   write(next);
   if (name === "oneWindow" || name === "shareControls") request = undefined;
+  if (name === "phoneScreen" && !value) watchFromPhone(false);
+  // What a phone may see changed, so it has to ask for the screen again.
+  if (name === "oneWindow") watchFromPhone(false);
+  // Turning it off ends it at once.
+  if (name === "hearComputer" && !value && computerSound) stop();
   if (name === "automaticUpdates") updates.schedule(value);
   if (name === "show") applyPresence();
   // These shape a session, so the next request starts a new one.
@@ -885,6 +1037,9 @@ function change(name, value) {
       "preferences",
       "speed",
       "localVoice",
+      "routerSpeech",
+      "spokenModel",
+      "spokenVoice",
       "voice",
       "shareControls",
       "oneWindow",
@@ -919,8 +1074,18 @@ function settings() {
     locale,
     credentials: credentials(config, providerEnv),
     customBaseUrl: config.customBaseUrl || "",
-    // Who turns speech into text: this computer or the AI itself.
-    hears: hearsDirectly() ? "ai" : "here",
+    // Who turns speech into text: this computer, the AI itself or a speech
+    // model at OpenRouter.
+    hears: speechAway() ? "router" : hearsDirectly() ? "ai" : "here",
+    routerSpeech: speechAway(),
+    // The model that says replies out loud, if somebody chose one.
+    spokenModel: spokenAway(),
+    spokenVoice: spokenAway() && (config.spokenVoice || ""),
+    phones: phoneSettings(),
+    // Left out where Opensky can't hear what this computer plays.
+    hearComputer: canHearComputer() ? !!config.hearComputer : undefined,
+    // What it goes back to without that model.
+    routerHears: config.routerAudio ? "ai" : "here",
     language: languageCode(config.language),
     languages: languageCatalog(),
     preferences: config.preferences || "",
@@ -945,7 +1110,7 @@ function settings() {
     voice: config.voice !== false,
     autoListen: listensOnOpen(config, {
       voiceHere: !!whisper,
-      direct: hearsDirectly(),
+      direct: hearsDirectly() || !!speechAway(),
     }),
     packagedVoice: !!whisper,
     onboarded: !!config.onboarded,
@@ -956,11 +1121,32 @@ function settings() {
     permissions: permissionState(),
   };
 }
+// The speech model at OpenRouter that gets the voice, if somebody chose one.
+function speechAway() {
+  return provider() === "openrouter" ? config.routerSpeech || "" : "";
+}
+function spokenAway() {
+  return provider() === "openrouter" ? config.spokenModel || "" : "";
+}
+function forgetSpoken(next) {
+  for (const name of ["spokenModel", "spokenVoice", "spokenFormat"])
+    delete next[name];
+}
+// Only Windows hands out the sound of all apps, and only a connection that
+// answers in text can ask for it. One window only means just that window.
+function canHearComputer() {
+  return (
+    windows &&
+    provider() === "openrouter" &&
+    !hearsDirectly() &&
+    !windowOnly.active
+  );
+}
 function hearsDirectly() {
   const id = provider();
   return (
     isLive(id) ||
-    (id === "openrouter" && !!config.routerAudio) ||
+    (id === "openrouter" && !!config.routerAudio && !config.routerSpeech) ||
     (id === "chatgpt" && !config.localVoice)
   );
 }
@@ -1012,6 +1198,22 @@ function openSetup(step) {
   return setup.open(step);
 }
 handle("openSetup", openSetup);
+// Only a click in the bar's own Settings adds, connects or removes a phone.
+setupHandler("phone", async (event, action, id) => {
+  if (!fromBar(event) || !phones || typeof action !== "string")
+    throw Error("Unknown window.");
+  if (action === "add") await phones.invite();
+  else if (action === "close") phones.uninvite();
+  else if (action === "allow") phones.answer(true);
+  else if (action === "refuse") phones.answer(false);
+  else if (action === "connect") phones.call(id);
+  else if (action === "disconnect") phones.hangUp();
+  else if (action === "remove") phones.remove(id);
+  return settings();
+});
+ipcMain.on("phoneLink", (event, message) => {
+  if (fromBar(event)) phones?.fromBar(message);
+});
 // Setup reports where it is. Once somebody reaches the practice, Opensky is
 // ready to use, so closing the window there doesn't start it over next time.
 const onboard = (next) => ({
@@ -1175,6 +1377,12 @@ handle("connect", async (choice) => {
   // A new AI never inherits permission to be sent sound as soon as the
   // bar opens. A “no” to listening stays a no.
   if (!same && next.autoListen) delete next.autoListen;
+  // Going to a live conversation and back stays with OpenRouter.
+  if (slots[connection] !== slots.openrouter) {
+    delete next.routerSpeech;
+    delete next.hearComputer;
+    forgetSpoken(next);
+  }
   // Speech stays here whenever Opensky brings its own speech server.
   next.routerAudio =
     connection === "openrouter" &&
@@ -1204,6 +1412,11 @@ handle("forgetKey", () => {
   connectionRequest++;
   const next = forgetKey(config, slot);
   if (next.autoListen) delete next.autoListen;
+  if (slot === slots.openrouter) {
+    delete next.routerSpeech;
+    delete next.hearComputer;
+    forgetSpoken(next);
+  }
   write(next);
   stop();
   refreshSettings();
@@ -1225,6 +1438,19 @@ function readSavedServerKey(address) {
   return readKey("custom", next, safeStorage, providerEnv) || "";
 }
 let routerList;
+handle("speechModels", () => speechModels());
+let voiceList = [];
+handle("voiceModels", async () => (voiceList = await voiceModels()));
+// Settings plays the chosen voice. The same button ends it.
+handle("hearVoice", async (on) => {
+  hush();
+  if (on !== true || !spokenAway() || busy || voice) return;
+  const problem = await speak(
+    tr("Hi, I’m Opensky. This is how I sound."),
+    "auto",
+  );
+  if (problem) throw Error(problem);
+});
 // Everything the current service offers, for people who want another model.
 handle("models", async () => {
   const id = provider();
@@ -1380,7 +1606,11 @@ setupHandler("testAccess", async (event) => {
                 : driver.active?.(),
       pointer: driver.gnome ? () => portalPointer : cursor,
       voice:
-        config.voice === false ? "off" : hearsDirectly() ? "remote" : "local",
+        config.voice === false
+          ? "off"
+          : hearsDirectly() || speechAway()
+            ? "remote"
+            : "local",
       speech: async () => {
         await ready("whisper", fetch, signal);
         return true;
@@ -1745,7 +1975,7 @@ function watchEscape() {
         watchEscape();
         clearTimeout(escapeTimer);
         escapeTimer = setTimeout(() => {
-          if (!busy && !voice && !numbers.active)
+          if (!busy && !voice && !numbers.active && !speech)
             globalShortcut.unregister("Escape");
         }, 1050);
         end("note", tr("Stopped. Press Esc again to hide."));
@@ -1889,6 +2119,8 @@ function workOn(display) {
   sharing.end();
   releaseScreen();
   clearOverlay();
+  // The phone follows to the other screen.
+  if (phones?.linked?.wants) watchFromPhone(true);
   return true;
 }
 // An app can open on another screen, or a link can bring a window forward there.
@@ -1920,7 +2152,188 @@ async function followedStep(action, { hand, atApp }) {
   }
   return false;
 }
+// What is being said right now. Until it ends, the microphone hears nothing,
+// or Opensky would answer itself.
+let speech,
+  // The first words of an answer that's still being written.
+  early,
+  spokenCount = 0;
+function hush() {
+  early?.controller.abort();
+  early = undefined;
+  if (!speech) return;
+  const { controller } = speech;
+  speech = undefined;
+  controller.abort();
+  ui("hush");
+  spokenEnd();
+}
+function spokenEnd() {
+  if (!busy && !voice && !numbers.active) globalShortcut.unregister("Escape");
+}
+const spokenOptions = (key, language, signal) => ({
+  key,
+  model: spokenAway(),
+  voice: config.spokenVoice,
+  format: config.spokenFormat,
+  language,
+  signal,
+});
+// Nothing is heard before the answer is finished. By then its first sentence
+// can be ready. A request gets one try, because text before a step is wasted.
+function prepareVoice(text) {
+  if (early || speech || !spokenAway()) return;
+  const first = opening(text);
+  const key = first && apiKey();
+  if (!key) return;
+  const controller = new AbortController();
+  early = { text: first, controller };
+  early.sound = sayAway(
+    first,
+    spokenOptions(key, config.language, controller.signal),
+  );
+  early.sound.catch(() => {});
+}
+// Returns what went wrong, or nothing if it was said or stopped.
+async function speak(text, language = config.language) {
+  const ready = early;
+  early = undefined;
+  hush();
+  const mine = (speech = {
+    controller: ready?.controller ?? new AbortController(),
+    sounds: new Map(),
+  });
+  const { signal } = mine.controller;
+  let problem;
+  try {
+    const key = apiKey();
+    if (!key) throw Error("Check your OpenRouter API key.");
+    await speakAway(text, {
+      ...spokenOptions(key, language, signal),
+      ready,
+      play: (sound) => playSound(mine, sound, signal),
+    });
+    // The room holds on to the last word for a moment.
+    if (voice) await delay(300);
+  } catch (error) {
+    problem = error.message;
+  }
+  if (speech !== mine) return;
+  // After a failure, nothing more is asked for.
+  if (problem) mine.controller.abort();
+  speech = undefined;
+  spokenEnd();
+  return problem;
+}
+function playSound(mine, sound, signal) {
+  const { promise, resolve, reject } = Promise.withResolvers();
+  const id = ++spokenCount;
+  const played = (worked) =>
+    worked ? resolve() : reject(Error("Check your speakers or headphones."));
+  mine.sounds.set(id, played);
+  // A bar that never answers must not keep the microphone off.
+  const late = setTimeout(() => played(false), 120000);
+  const stopped = () => reject(signal.reason);
+  signal.addEventListener("abort", stopped, { once: true });
+  ui("play", { id, sound });
+  return promise.finally(() => {
+    clearTimeout(late);
+    mine.sounds.delete(id);
+    signal.removeEventListener("abort", stopped);
+  });
+}
+ipcMain.on("played", (event, id, worked) => {
+  if (event.sender === bar?.webContents)
+    speech?.sounds.get(id)?.(worked === true);
+});
+// A finished request, out loud. The words are in the bar all the while.
+async function sayAnswer(message) {
+  const problem = await speak(message);
+  if (speech) return;
+  ui(
+    "spoken",
+    problem && tr("Couldn’t say this out loud.") + " " + tr(problem),
+  );
+}
+// While this is set, the microphone hears nothing. Words from a video must not
+// become a request.
+let computerSound;
+// Gives the AI the words this computer plays. Without a result, the person was
+// asked something instead.
+async function hearComputer(seconds, signal) {
+  if (!canHearComputer()) throw Error("Opensky couldn’t hear this computer.");
+  if (!config.hearComputer) {
+    const title = tr("I can’t hear what this computer plays");
+    finish(
+      {
+        title,
+        text: speechAway()
+          ? tr(
+              "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to OpenRouter.",
+            )
+          : tr(
+              "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. Only the words go to OpenRouter.",
+            ),
+        left: { label: tr("Not now"), act: "dismiss" },
+        right: { label: tr("Turn on"), act: "sound:on" },
+      },
+      "notice",
+    );
+    // Only a click can turn it on, so saying this can't answer it.
+    if (spokenAway()) {
+      watchEscape();
+      speak(title, "auto");
+    }
+    return;
+  }
+  // The person may start the video now, so their mouse and keys are fine. The
+  // next picture starts watching again.
+  disarm();
+  clearThinkingBar();
+  visibility?.restore();
+  status(tr("Hearing this computer"));
+  const mine = (computerSound = {});
+  try {
+    const sound = await fromStream("sound", seconds, (seconds + 10) * 1000);
+    if (signal.aborted) return;
+    if (!sound) {
+      finish(
+        {
+          title: tr("Nothing was playing"),
+          text: tr("Start the video or the call, then try again."),
+          left: { label: tr("Cancel"), act: "dismiss" },
+          right: { label: tr("Try again"), act: "retry" },
+        },
+        "notice",
+      );
+      return;
+    }
+    progress("Turning speech into text…");
+    const clip = wave(Buffer.from(sound), 16000);
+    // A video can be in any language, whatever the person speaks.
+    const text = speechAway()
+      ? await transcribeAway(clip, {
+          key: apiKey(),
+          model: speechAway(),
+          language: "auto",
+          request: fetch,
+          signal,
+          tr,
+        })
+      : await transcribe(clip, fetch, signal, "auto", tr);
+    return heardWords(text);
+  } catch (error) {
+    // That page is about the person's own voice.
+    throw troubleKind(error.message) === "unheard"
+      ? Error("Opensky couldn’t hear this computer.")
+      : error;
+  } finally {
+    if (computerSound === mine) computerSound = undefined;
+  }
+}
 function cancel({ keepWarm = true } = {}) {
+  computerSound = undefined;
+  hush();
   clearThinkingBar();
   browser.cancel();
   // Words can interrupt before we know the whole command.
@@ -1971,7 +2384,15 @@ function listeningTip() {
 // Ran without the AI.
 const ranHere = (request) =>
   !!request && (request.number !== undefined || isWorkflow(request.text));
-function finish(message, kind = "done") {
+// Scrolling or marking something is over before anybody could say so.
+const quick = (message) =>
+  message === "Marked" ||
+  request?.number !== undefined ||
+  (!!request && !!shortcuts.peek(request.text, config.language));
+// `aloud` is for what the AI or a workflow has to say. Problems and questions
+// that need a decision are never spoken. The microphone could take Opensky's
+// own voice for the answer.
+function finish(message, kind = "done", aloud = false) {
   clearThinkingBar();
   const here =
     lesson || request === null || (!request && voice) || ranHere(request);
@@ -2012,10 +2433,18 @@ function finish(message, kind = "done") {
   placed = undefined;
   busy = waiting = false;
   if (holding === "interrupted") holding = "clicked";
-  end(kind, message);
+  const speaks =
+    aloud &&
+    !lesson &&
+    !!message &&
+    !!spokenAway() &&
+    ["done", "reply"].includes(kind);
+  end(kind, message, speaks);
   ui("busy", false);
+  if (speaks) sayAnswer(message);
+  else if (!speech) hush();
   if (!voice) {
-    if (!numbers.active) globalShortcut.unregister("Escape");
+    if (!numbers.active && !speaks) globalShortcut.unregister("Escape");
     releaseScreen();
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
@@ -2244,13 +2673,19 @@ function part(img, kind, arg) {
     })
     .toDataURL();
 }
-function fromStream(kind, arg) {
+function fromStream(kind, arg, limit = 25000) {
   return new Promise((resolve, reject) => {
     const id = ++requestId;
     // Don't say that it timed out. That would read like a lost connection.
     const timer = setTimeout(
-      () => requests.get(id)?.(null, "Opensky couldn’t see the screen."),
-      25000,
+      () =>
+        requests.get(id)?.(
+          null,
+          kind === "sound"
+            ? "Opensky couldn’t hear this computer."
+            : "Opensky couldn’t see the screen.",
+        ),
+      limit,
     );
     requests.set(id, (value, error) => {
       clearTimeout(timer);
@@ -2416,6 +2851,7 @@ function doing({ action, text }) {
 // is still being written.
 const steps = {
   "Transcribing locally…": "Working",
+  "Turning speech into text…": "Working",
   "Looking…": "Looking at your screen",
   "Thinking…": "Thinking",
   "Thinking locally…": "Thinking",
@@ -2426,6 +2862,7 @@ function progress(text) {
   if (text === "Listening…") return ui("listening");
   if (Object.hasOwn(steps, text)) return status(tr(steps[text]));
   ui("answering", text);
+  if (!hearsDirectly()) prepareVoice(text);
 }
 let executing;
 // A foreground capture can hide Stop for the entire model round trip. Give
@@ -3215,7 +3652,11 @@ function connect() {
     ollama: LocalVision,
     studio: LocalVision,
     minicpm: MiniCPM,
-    openrouter: config.routerAudio ? OpenRouter : OpenRouterText,
+    openrouter: speechAway()
+      ? OpenRouterSpeech
+      : config.routerAudio
+        ? OpenRouter
+        : OpenRouterText,
     trustedrouter: TrustedRouter,
     vercel: Vercel,
     deepseek: DeepSeek,
@@ -3296,11 +3737,17 @@ function connect() {
       refreshSettings();
     },
     audioEnabled: !!config.routerAudio,
+    speechModel: speechAway(),
     localVoice: mode === "chatgpt" && !!config.localVoice,
     language: languageCode(config.language),
     preferences: [
       languageInstructions(config.language),
       config.preferences,
+      canHearComputer()
+        ? "You can’t hear what this computer plays, such as a video, music or a call, unless you call hear_computer. Call it if they ask about that sound or whether you can hear it, even if it didn’t work before. Never guess what was said in it."
+        : "You only get what the person says. You can’t hear what this computer plays, such as a video, music or a call. If they ask, say so. Never guess what was said in it.",
+      spokenAway() &&
+        "Your answers are also read out loud. Write the whole answer in one language, in its usual script, and never switch partway. Start with the result, in one or two short plain sentences. When a task is finished, say what you did. If you can’t tell what the person means and a wrong guess would be hard to undo, ask one short question instead.",
       windowOnly.active &&
         "Only the selected window is shared. Use single native buttons at their centers, plain text or navigation keys. Use Page Up and Page Down to scroll. No global shortcuts, pointer gestures, app launches, clipboard or recording.",
     ]
@@ -3308,6 +3755,7 @@ function connect() {
       .join("\n"),
     cancel,
     working: () => busy,
+    ...(canHearComputer() && { hear: hearComputer }),
     shortcuts,
     // Only current, final local transcripts reach this hook. Consume Stop
     // before remembering a request, running a workflow or taking a picture.
@@ -3389,6 +3837,7 @@ function connect() {
           acted && message.length <= 48 && !/[\n?]|^Paused\b/.test(message)
             ? "done"
             : "reply",
+          !quick(message),
         );
       // A workflow stopped at the step it couldn't confirm. That stays so.
       if (!guard.uncertain || lesson || ranHere(request)) return end();
@@ -3526,7 +3975,7 @@ ipcMain.on("hide", () => {
 });
 ipcMain.on("audio", (_, bytes) => {
   if (setup?.trial) return setup.audio(bytes);
-  if (!voice) return;
+  if (!voice || speech || computerSound) return;
   // While a question is open, nothing said reaches the AI.
   if (reviewing()) answer?.audio(bytes);
   else live?.audio(bytes);
@@ -3569,11 +4018,11 @@ async function startListening(requested, automatic) {
     setup.open("ai");
     return;
   }
-  if (!hearsDirectly() && !whisperLanguage(config.language))
+  if (!hearsDirectly() && !speechAway() && !whisperLanguage(config.language))
     throw Error(
       "Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language.",
     );
-  if (mac)
+  if (mac && !phones?.linked)
     await requestMicrophone(systemPreferences, null).catch((error) => {
       // Opening at login shouldn't greet anyone with a problem.
       if (automatic) return Promise.reject(Error("Cancelled"));
@@ -3638,10 +4087,15 @@ async function startListening(requested, automatic) {
   ui("busy", false);
   presence?.setToolTip(listeningTip());
   watchEscape();
-  return { capture: !compositor, rate: client.rate || 24000 };
+  return {
+    capture: !compositor,
+    rate: client.rate || 24000,
+    phone: !!phones?.linked,
+  };
 }
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
 ipcMain.on("warm", () => {
+  hush();
   if (lesson || waylandOnly) return;
   // Stop ended the reader that tells where keys go. Starting it reads nothing.
   guard.access.warm?.();
@@ -3791,6 +4245,7 @@ async function runBrowser(command) {
             display: primary(),
             anchor: layout.anchor(),
             globalKeys,
+            remote: phones?.linked ? (...ask) => phones.ask(...ask) : undefined,
             onStop: () => stop(),
             onVisible: (visible) => {
               ui("review", visible);
@@ -3982,6 +4437,7 @@ let updateSequence = 0;
 ipcMain.on("next", (event, act, updateRequest) => {
   if (event.sender !== bar?.webContents || typeof act !== "string") return;
   if (act === "update" || act === "dismiss") {
+    hush();
     if (updateRequest !== updateSequence) return;
     const answer = confirmUpdate;
     confirmUpdate = null;
@@ -4013,6 +4469,20 @@ ipcMain.on("next", (event, act, updateRequest) => {
   }
   if (act.startsWith("setup:")) return openSetup(act.slice(6));
   if (act === "listen") return ui("listen");
+  if (act === "phone:again") {
+    try {
+      phones?.call(lastPhone);
+    } catch (error) {
+      end("note", tr(error.message));
+    }
+    return;
+  }
+  if (act === "sound:on") {
+    if (!fromBar(event) || !canHearComputer()) return;
+    change("hearComputer", true);
+    // Then do what they asked for.
+    act = "retry";
+  }
   if (act !== "retry" && act !== "carry") return;
   // A stale retry for a local lesson must not reopen the microphone.
   if (lesson || request === null) return;
@@ -4049,6 +4519,7 @@ ipcMain.on("next", (event, act, updateRequest) => {
   );
 });
 async function run(input, command) {
+  hush();
   if (desktopCommand(input))
     return end("note", tr("Type computer commands in the bar."));
   if (windowOnly.active && !windowOnly.pin) {
@@ -4124,7 +4595,7 @@ async function run(input, command) {
       if (token !== epoch || signal.aborted) return;
       // Taking over pauses a workflow like any other request.
       if (result.startsWith("Paused · ")) stop(result);
-      else finish(tr(result), kind);
+      else finish(tr(result), kind, true);
     } else if (step) {
       if (!["label", "open", "record"].includes(step.action)) await delay(35);
       if (token !== epoch) return;
@@ -4196,6 +4667,7 @@ function windowFor(file, options) {
   return win;
 }
 function cleanup() {
+  phones?.close();
   clearThinkingBar();
   visibility?.cancelFocus?.();
   browser.close();
@@ -4266,6 +4738,14 @@ else
     session.defaultSession.setDisplayMediaRequestHandler((req, callback) => {
       if (waylandOnly || req.frame !== bar.webContents.mainFrame)
         return callback(null);
+      if (req.audioRequested) {
+        // Once per time the AI asked, and never with the screen. Chromium wants
+        // a picture next to the sound, so it gets the bar itself.
+        const asked = computerSound && !computerSound.given;
+        if (!asked) return callback(null);
+        computerSound.given = true;
+        return callback({ video: req.frame, audio: "loopback" });
+      }
       sharing.answer(callback);
     });
     overlay = windowFor("overlay", {
@@ -4352,6 +4832,7 @@ else
       });
     }
     const toggle = () => {
+      hush();
       if (!bar.isVisible() && setup?.pressed()) return;
       if (bar.isVisible() && bar.isFocused()) {
         stop();
@@ -4368,6 +4849,7 @@ else
         refreshSettings();
         presence.refresh();
       });
+    if (!waylandOnly) openPhones();
     presence = new Presence({ state: presenceState, choose, tr });
     applyPresence();
     if (!waylandOnly) updates.schedule(config.automaticUpdates);

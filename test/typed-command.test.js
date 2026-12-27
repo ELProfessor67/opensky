@@ -115,15 +115,21 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
     listensOnOpen: () => false,
     takeProviderEnvironment: () => ({}),
     availableKey: () => "chatgpt",
-    readKey: () => "",
+    readKey: () => options.key ?? "",
     modelSettings: () => ({}),
     reviewLevel: () => "all",
     slots: {},
   });
+  if (options.saves) stub("../app/save-file", { saveFile: options.saves });
   if (options.capturesOff)
     stub("../app/windows-capture", { capturesOff: options.capturesOff });
   stub("../app/codex", { Subscription: Client });
   stub("../app/gemini", { Gemini: Client });
+  if (options.key)
+    stub("../app/openrouter", {
+      OpenRouterText: Client,
+      OpenRouterSpeech: Client,
+    });
   stub("../app/minicpm", Client);
   const main = require.resolve("../app/main");
   // A real command must come from the bar's main frame.
@@ -131,6 +137,7 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
   const webContents = {
     mainFrame: {},
     send(_channel, name, data) {
+      options.ui?.(name, data);
       if (name === "open") webContents.opened = data;
       if (name === "release") options.release?.();
       if (name === "media" && options.media) {
@@ -231,6 +238,14 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
       action,
     );
   submit.bar = fakeBar;
+  submit.emit = (name, ...args) =>
+    ipcMain.emit(name, { sender: webContents }, ...args);
+  submit.emitBar = (name, ...args) =>
+    ipcMain.emit(
+      name,
+      { sender: webContents, senderFrame: webContents.mainFrame },
+      ...args,
+    );
   submit.lesson = () => webContents.lesson;
   submit.retry = () => next({ sender: webContents }, "retry");
   submit.listen = () => handles.get("voice")({ sender: webContents }, false);
@@ -281,6 +296,325 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
   attempts[2].reject(Error("current after restart"));
   await third;
   assert.deepEqual(errors, ["current", "current after restart"]);
+});
+
+function soundCommand(t, config = {}, more = {}) {
+  const shown = [],
+    heard = [],
+    results = [],
+    requests = [],
+    clients = [];
+  class Client {
+    speech = { recognize: true };
+    turn = new AbortController();
+    constructor(_, callbacks) {
+      Object.assign(this, callbacks);
+      clients.push(this);
+    }
+    interrupt() {
+      this.turn.abort();
+      this.cancel();
+    }
+    async ask() {
+      const { signal } = (this.turn = new AbortController());
+      this.status("Thinking…");
+      if (!this.hear) return this.done("I can’t hear that.");
+      try {
+        const result = await this.hear(10, signal);
+        if (signal.aborted || !result) return;
+        results.push(result);
+        this.done("It’s about tea.");
+      } catch (error) {
+        if (!signal.aborted) this.error(error.message);
+      }
+    }
+    audio(bytes) {
+      heard.push(bytes);
+    }
+    close() {
+      this.turn.abort();
+    }
+  }
+  t.mock.method(global, "fetch", async (address, options) => {
+    requests.push({ address: String(address), options });
+    return Response.json({ text: "Tea is grown in the hills." });
+  });
+  const command = loadCommand(t, Client, {}, () => ({ x: 0, y: 0 }), {
+    platform: "win32",
+    key: "sk-or-sample",
+    config: { provider: "openrouter", routerSpeech: "a/b", ...config },
+    ui: (name, data) => shown.push([name, data]),
+    media: () => new Int16Array(16000).fill(2000).buffer,
+    saves() {},
+    ...more,
+  });
+  t.after(() => command.stop());
+  const settle = async () => {
+    for (let i = 0; i < 30; i++) await tick();
+  };
+  return { command, shown, heard, results, requests, clients, settle };
+}
+const soundsAsked = (shown) =>
+  shown.filter(([name, data]) => name === "media" && data.kind === "sound");
+
+test("what this computer plays is only heard after Turn on", async (t) => {
+  const { command, shown, results, requests, clients, settle } =
+    soundCommand(t);
+  await command({}, "What is this video about?");
+  await settle();
+  const { notice: message } = command.last();
+  assert.equal(message.title, "I can’t hear what this computer plays");
+  assert.match(message.text, /The sound goes to OpenRouter/);
+  assert.equal(message.right.act, "sound:on");
+  assert.match(clients[0].preferences, /unless you call hear_computer/);
+  assert.deepEqual([soundsAsked(shown).length, requests.length], [0, 0]);
+  assert.equal(command.bar.settings().hearComputer, false);
+
+  // Only the bar's own page can turn it on.
+  command.emit("next", "sound:on");
+  await settle();
+  assert.equal(command.bar.settings().hearComputer, false);
+  assert.equal(soundsAsked(shown).length, 0);
+  assert.equal(results.length, 0);
+  // Then it does what they had asked for.
+  command.emitBar("next", "sound:on");
+  await settle();
+  assert.equal(command.bar.settings().hearComputer, true);
+  assert.deepEqual([soundsAsked(shown).length, results.length], [1, 1]);
+  assert.equal(command.last().text, "It’s about tea.");
+});
+
+test("a sound is heard once, turned into words and shown as listening", async (t) => {
+  const { command, shown, heard, results, requests, settle } = soundCommand(
+    t,
+    { hearComputer: true },
+    {
+      media: () => {
+        // Words from the video mustn't become a request.
+        command.bar.listening();
+        command.emit("audio", "echo");
+        return new Int16Array(16000).fill(2000).buffer;
+      },
+    },
+  );
+  await command({}, "What is this video about?");
+  await settle();
+  assert.equal(soundsAsked(shown).length, 1);
+  assert.equal(soundsAsked(shown)[0][1].arg, 10);
+  assert.ok(
+    shown.some(
+      ([name, data]) => name === "status" && data === "Hearing this computer",
+    ),
+  );
+  assert.deepEqual(heard, []);
+  assert.equal(requests.length, 1);
+  assert.match(requests[0].address, /^https:\/\/openrouter\.ai\//);
+  assert.match(results[0], /not from the person[^]*Tea is grown/);
+  assert.equal(command.last().text, "It’s about tea.");
+  command.emit("audio", "words");
+  assert.deepEqual(heard, ["words"]);
+});
+
+test("silence sends nothing and offers another try", async (t) => {
+  const { command, results, requests, settle } = soundCommand(
+    t,
+    { hearComputer: true },
+    { media: () => null },
+  );
+  await command({}, "What is this video about?");
+  await settle();
+  assert.equal(command.last().notice.title, "Nothing was playing");
+  assert.equal(command.last().notice.right.act, "retry");
+  assert.deepEqual([results.length, requests.length], [0, 0]);
+});
+
+test("Stop while this computer is heard sends nothing", async (t) => {
+  const { command, shown, results, requests, settle } = soundCommand(
+    t,
+    { hearComputer: true },
+    { media: () => "no answer" },
+  );
+  const asked = command({}, "What is this video about?");
+  await settle();
+  const [[, { id }]] = soundsAsked(shown);
+  command.stop();
+  command.emitBar("result", id, new Int16Array(16000).fill(2000).buffer);
+  await asked;
+  await settle();
+  assert.deepEqual([results.length, requests.length], [0, 0]);
+});
+
+test("without a way to hear this computer, nothing offers it", async (t) => {
+  for (const platform of ["darwin", "linux"]) {
+    const { command, clients, settle } = soundCommand(
+      t,
+      { hearComputer: true },
+      { platform },
+    );
+    await command({}, "What is this video about?");
+    await settle();
+    assert.equal(clients[0].hear, undefined);
+    assert.equal(command.bar.settings().hearComputer, undefined);
+    assert.match(clients[0].preferences, /You can’t hear what this computer/);
+    command.stop();
+  }
+});
+
+// Opensky's own voice comes out of the speakers next to the microphone.
+test("nothing is heard while a reply is spoken, and Stop ends it", async (t) => {
+  const shown = [],
+    heard = [],
+    requests = [];
+  let client;
+  class Client {
+    speech = { recognize: true };
+    constructor(_, callbacks) {
+      Object.assign(this, callbacks);
+      client = this;
+    }
+    interrupt() {
+      this.cancel();
+    }
+    async ask() {
+      this.status("Thinking…");
+      this.done("You’re over budget. Groceries cost the most this month.");
+    }
+    audio(bytes) {
+      heard.push(bytes);
+    }
+    fail(message) {
+      assert.fail(message);
+    }
+    close() {}
+  }
+  t.mock.method(global, "fetch", async (address, options) => {
+    requests.push({ address, options });
+    return new Response("sound", { headers: { "content-type": "audio/mpeg" } });
+  });
+  const command = loadCommand(t, Client, {}, () => ({ x: 0, y: 0 }), {
+    key: "sk-or-sample",
+    config: {
+      provider: "openrouter",
+      spokenModel: "a/b",
+      spokenVoice: "sarah",
+      spokenFormat: "mp3",
+    },
+    ui: (name, data) => shown.push([name, data]),
+  });
+  t.after(() => command.stop());
+  const last = (name) => shown.findLast(([n]) => n === name)?.[1];
+  const settle = async () => {
+    for (let i = 0; i < 20; i++) await tick();
+  };
+
+  await command({}, "Describe my budget");
+  await settle();
+  assert.equal(command.last().aloud, true);
+  assert.equal(requests.length, 1);
+  assert.equal(JSON.parse(requests[0].options.body).voice, "sarah");
+  assert.match(client.preferences, /ask one short question/);
+  assert.match(client.preferences, /can’t hear what this computer plays/);
+  command.bar.listening();
+  command.emit("audio", "echo");
+  assert.deepEqual(heard, []);
+  // Only the sound that is playing can say it's over.
+  command.emit("played", last("play").id + 1, true);
+  await settle();
+  assert.equal(
+    shown.some(([name]) => name === "spoken"),
+    false,
+  );
+  command.emit("played", last("play").id, true);
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  assert.equal(shown.filter(([name]) => name === "spoken").length, 1);
+  command.emit("audio", "words");
+  assert.deepEqual(heard, ["words"]);
+
+  await command({}, "Describe my budget again");
+  await settle();
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].options.signal.aborted, false);
+  command.stop();
+  assert.equal(requests[1].options.signal.aborted, true);
+  assert.ok(shown.some(([name]) => name === "hush"));
+
+  // A problem is only written.
+  command.bar.uncertain();
+  await settle();
+  assert.equal(command.last().aloud, undefined);
+  assert.equal(requests.length, 2);
+});
+
+// The voice can start sooner if its first words are asked for while the AI is
+// still writing. Nothing plays before the answer is finished.
+test("an answer’s first words are ready early, and Stop drops them", async (t) => {
+  const first =
+    "आपका बजट इस महीने दो सौ पाँच डॉलर ज़्यादा है और किराना सबसे महँगा रहा।";
+  const answer = first + " बाकी सब ठीक है।";
+  const shown = [],
+    requests = [];
+  let finished;
+  class Client {
+    speech = { recognize: true };
+    constructor(_, callbacks) {
+      Object.assign(this, callbacks);
+    }
+    async ask() {
+      finished = Promise.withResolvers();
+      this.status(first);
+      this.status(first + " बा");
+      this.status(answer);
+      await finished.promise;
+      this.done(answer);
+    }
+    interrupt() {
+      this.cancel();
+    }
+    close() {}
+  }
+  t.mock.method(global, "fetch", async (_, options) => {
+    requests.push(options);
+    return new Response("sound", { headers: { "content-type": "audio/mpeg" } });
+  });
+  const command = loadCommand(t, Client, {}, () => ({ x: 0, y: 0 }), {
+    key: "sk-or-sample",
+    config: {
+      provider: "openrouter",
+      language: "hi",
+      spokenModel: "elevenlabs/eleven-flash-v2.5",
+      spokenVoice: "sarah",
+      spokenFormat: "mp3",
+    },
+    ui: (name) => shown.push(name),
+  });
+  t.after(() => command.stop());
+  const settle = async () => {
+    for (let i = 0; i < 20; i++) await tick();
+  };
+  const asked = command({}, "Describe my budget");
+  await settle();
+  const sent = () => requests.map(({ body }) => JSON.parse(body));
+  assert.deepEqual(
+    sent().map(({ input }) => input),
+    [first],
+  );
+  assert.equal(sent()[0].provider.options.elevenlabs.language_code, "hi");
+  assert.equal(shown.includes("play"), false);
+  finished.resolve();
+  await asked;
+  await settle();
+  assert.equal(shown.filter((name) => name === "play").length, 2);
+  assert.deepEqual(
+    sent().map(({ input }) => input),
+    [first, "बाकी सब ठीक है।"],
+  );
+
+  command({}, "Describe my budget again");
+  await settle();
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2].signal.aborted, false);
+  command.stop();
+  assert.equal(requests[2].signal.aborted, true);
 });
 
 // On Plasma the choice of a screen takes the keyboard. That looked like the

@@ -286,6 +286,8 @@ function likeliest(odds) {
     }
   return best;
 }
+// What speech models write for a clip without words.
+const madeUp = /^(?:\[.*\]|\(.*\)|♪.*|you|thank you|thanks for watching)$/i;
 async function transcribe(wav, request, signal, language, tr) {
   const token = whisperLanguage(language);
   if (!token)
@@ -356,9 +358,7 @@ async function transcribe(wav, request, signal, language, tr) {
     const trimmed = cleanTranscript(line, language);
     const empty =
       (hint && hint.replace(/[.。]+$/u, "") === trimmed) ||
-      /^(?:\[.*\]|\(.*\)|♪.*|you|thank you|thanks for watching)$/i.test(
-        trimmed,
-      );
+      madeUp.test(trimmed);
     return { text: empty ? "" : trimmed, odds: data.language_probabilities };
   }
   const started = performance.now();
@@ -399,5 +399,6 @@ module.exports = {
   studioModel,
   verifyOllama,
   transcribe,
+  madeUp,
   timeoutError,
 };

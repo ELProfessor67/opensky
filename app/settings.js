@@ -110,10 +110,75 @@ function aiStatus() {
     ? tr("Key from {variable}", { variable: saved.env })
     : tr("Key saved on {computer}", { computer: here() });
 }
+// OpenRouter’s speech models, once they were loaded.
+let speechList;
+const speechName = (id) =>
+  speechList?.find((m) => m.id === id)?.name || id.split("/").at(-1);
+// The models that can say a reply, once they were loaded.
+let voiceModelList;
+const voiceModelName = (id) =>
+  voiceModelList?.find((m) => m.id === id)?.name || id.split("/").at(-1);
+// “en-US-Harper:MAI-Voice-2” is a name for programs.
+const voiceTitle = (voice) =>
+  voice
+    .split(":")[0]
+    .replaceAll("_", " ")
+    .replace(/^./u, (c) => c.toUpperCase());
+const speaksIn = ({ id, languages, suggested }) =>
+  !languages
+    ? id
+    : languages === "en"
+      ? tr("English only")
+      : languages === "many"
+        ? tr("Several languages")
+        : suggested
+          ? tr("{count} languages. Answers quickly.", { count: languages })
+          : tr("{count} languages", { count: languages });
+// Fills a page with a list from OpenRouter, or offers another try.
+function loadModels(name, { find, list, note }, ready) {
+  find.hidden = true;
+  if (note) note.textContent = "";
+  list.replaceChildren(tip(tr("Looking…")));
+  sky.invoke(name).then(
+    (models) => {
+      find.hidden = false;
+      ready(models);
+    },
+    () =>
+      list.replaceChildren(
+        tip(
+          tr("Couldn’t load the models. Check your internet connection."),
+          "warn",
+        ),
+        two(
+          btn("sec", tr("Try again"), () =>
+            loadModels(name, { find, list, note }, ready),
+          ),
+        ),
+      ),
+  );
+}
+let playing = false;
+const endVoice = () => playing && sky.invoke("hearVoice", false);
 // Where the sound goes. Only ChatGPT works both ways without a live
 // conversation, so only there it's a choice.
 function hearing() {
   const computer = { computer: here() };
+  if (prefs.provider === "openrouter")
+    return section(
+      "speech",
+      tr("Speech to text"),
+      prefs.hears === "router"
+        ? tr("{model}. Your voice goes to {service}.", {
+            model: speechName(prefs.routerSpeech),
+            service: "OpenRouter",
+          })
+        : prefs.hears === "ai"
+          ? tr("{service} hears you directly while you talk.", {
+              service: "OpenRouter",
+            })
+          : tr("On {computer}. The sound is never saved or sent.", computer),
+    );
   if (prefs.provider !== "chatgpt")
     return tip(
       prefs.hears === "ai"
@@ -194,7 +259,9 @@ const pages = {
             ? tr("Heard by {service}", {
                 service: tr(serviceName(prefs.provider)),
               })
-            : tr("Turned into text on {computer}", { computer: here() }),
+            : prefs.hears === "router"
+              ? tr("Turned into text by {service}", { service: "OpenRouter" })
+              : tr("Turned into text on {computer}", { computer: here() }),
       ),
       section("ask", tr("Ask before"), tr(askNames[prefs.reviewMode])),
       section(
@@ -203,6 +270,14 @@ const pages = {
         tr(off ? "Something is off" : "Everything is on"),
         { warn: off },
       ),
+      prefs.phones &&
+        section(
+          "phone",
+          tr("Phone"),
+          prefs.phones.connected
+            ? tr("{phone} is connected", { phone: prefs.phones.connected })
+            : tr("Talk to Opensky from your phone"),
+        ),
       section(
         "shortcut",
         tr("Shortcut"),
@@ -411,20 +486,342 @@ const pages = {
       prefs.voice &&
         toggles(
           tr("Start listening when Opensky opens"),
-          prefs.hears === "ai" &&
-            (followsWindow()
-              ? tr(
-                  "Your voice and the screen with the active window go to {service} until you stop. This can cost money.",
-                  { service: tr(serviceName(prefs.provider)) },
-                )
-              : tr(
-                  "Your voice and screen go to {service} until you stop. This can cost money.",
-                  { service: tr(serviceName(prefs.provider)) },
-                )),
+          prefs.hears === "router"
+            ? tr(
+                "Your voice goes to {service} until you stop. This can cost money.",
+                { service: "OpenRouter" },
+              )
+            : prefs.hears === "ai" &&
+                (followsWindow()
+                  ? tr(
+                      "Your voice and the screen with the active window go to {service} until you stop. This can cost money.",
+                      { service: tr(serviceName(prefs.provider)) },
+                    )
+                  : tr(
+                      "Your voice and screen go to {service} until you stop. This can cost money.",
+                      { service: tr(serviceName(prefs.provider)) },
+                    )),
           prefs.autoListen,
           attempt((on) => set("autoListen", on)),
         ),
       hearing(),
+      prefs.provider === "openrouter" &&
+        section(
+          "speak",
+          tr("Spoken replies"),
+          prefs.spokenModel
+            ? tr("{model}. Replies go to {service}.", {
+                model: voiceModelName(prefs.spokenModel),
+                service: "OpenRouter",
+              })
+            : tr("Off. Opensky answers in writing."),
+        ),
+      typeof prefs.hearComputer === "boolean" &&
+        toggles(
+          tr("Hear what this computer plays"),
+          !prefs.hearComputer
+            ? tr("Off. Opensky only hears your microphone.")
+            : prefs.routerSpeech
+              ? tr(
+                  "Only when you ask about it, for up to 30 seconds. The sound goes to OpenRouter.",
+                )
+              : tr(
+                  "Only when you ask about it, for up to 30 seconds. Only the words go to OpenRouter.",
+                ),
+          prefs.hearComputer,
+          attempt((on) => set("hearComputer", on)),
+        ),
+    ];
+  },
+  speech() {
+    const chosen = prefs.routerSpeech;
+    const pick = attempt((id) => set("routerSpeech", id));
+    const direct = prefs.routerHears === "ai";
+    const list = h("div");
+    const find = h("input.find", {
+      placeholder: tr("Search models"),
+      "aria-label": tr("Search models"),
+    });
+    const note = tip("");
+    const draw = () => {
+      const query = find.value.trim().toLowerCase();
+      const shown = speechList
+        .filter((m) => (m.name + " " + m.id).toLowerCase().includes(query))
+        .sort((a, b) => (b.id === chosen) - (a.id === chosen));
+      list.replaceChildren(
+        shown.length
+          ? choices(
+              tr("With your OpenRouter key"),
+              shown.map((m) => ({ value: m.id, title: m.name, detail: m.id })),
+              chosen,
+              pick,
+            )
+          : tip(tr("Nothing found. Try another name.")),
+      );
+      const company = speechList.find((m) => m.id === chosen)?.company;
+      note.textContent = !chosen
+        ? tr(
+            "If you pick one, your voice goes to OpenRouter and the company that runs the model. OpenRouter charges for it.",
+          )
+        : company
+          ? tr(
+              "Your voice goes to OpenRouter and {company}. OpenRouter charges for it.",
+              { company },
+            )
+          : tr(
+              "Your voice goes to OpenRouter and the company that runs the model. OpenRouter charges for it.",
+            );
+    };
+    find.oninput = draw;
+    if (speechList) draw();
+    else
+      loadModels("speechModels", { find, list, note }, (models) => {
+        speechList = models;
+        draw();
+      });
+    return [
+      choices(
+        tr("Speech to text"),
+        [
+          direct
+            ? {
+                value: "",
+                title: tr("Heard by {service}", { service: "OpenRouter" }),
+                detail: tr("{service} hears you directly while you talk.", {
+                  service: "OpenRouter",
+                }),
+              }
+            : {
+                value: "",
+                title: tr("On {computer}", { computer: here() }),
+                detail: tr("Private and free. Works offline."),
+                badge: tr("Suggested"),
+              },
+        ],
+        chosen,
+        pick,
+      ),
+      h(".lab", null, tr("With your OpenRouter key")),
+      find,
+      list,
+      note,
+    ];
+  },
+  speak() {
+    const chosen = prefs.spokenModel;
+    const pick = attempt((id) => set("spokenModel", id));
+    const list = h("div");
+    const find = h("input.find", {
+      placeholder: tr("Search models"),
+      "aria-label": tr("Search models"),
+    });
+    const note = tip("");
+    const draw = () => {
+      const query = find.value.trim().toLowerCase();
+      const shown = voiceModelList
+        .filter((m) => (m.name + " " + m.id).toLowerCase().includes(query))
+        .sort((a, b) => (b.id === chosen) - (a.id === chosen));
+      list.replaceChildren(
+        shown.length
+          ? choices(
+              tr("With your OpenRouter key"),
+              shown.map((m) => ({
+                value: m.id,
+                title: m.name,
+                detail: speaksIn(m),
+                badge: m.suggested && tr("Suggested"),
+              })),
+              chosen,
+              pick,
+            )
+          : tip(tr("Nothing found. Try another name.")),
+      );
+      const company = voiceModelList.find((m) => m.id === chosen)?.company;
+      note.textContent = !chosen
+        ? tr(
+            "If you pick one, what Opensky says goes to OpenRouter and the company that runs the model. OpenRouter charges for it.",
+          )
+        : company
+          ? tr(
+              "What Opensky says goes to OpenRouter and {company}. OpenRouter charges for it.",
+              { company },
+            )
+          : tr(
+              "What Opensky says goes to OpenRouter and the company that runs the model. OpenRouter charges for it.",
+            );
+    };
+    find.oninput = draw;
+    if (voiceModelList) draw();
+    else
+      loadModels("voiceModels", { find, list, note }, (models) => {
+        voiceModelList = models;
+        draw();
+      });
+    return [
+      choices(
+        tr("Spoken replies"),
+        [
+          {
+            value: "",
+            title: tr("Off"),
+            detail: tr("Opensky answers in writing."),
+          },
+        ],
+        chosen,
+        pick,
+      ),
+      prefs.spokenVoice &&
+        section("voices", tr("Voice"), voiceTitle(prefs.spokenVoice)),
+      h(".lab", null, tr("With your OpenRouter key")),
+      find,
+      list,
+      note,
+    ];
+  },
+  voices() {
+    const chosen = prefs.spokenVoice;
+    const pick = attempt((voice) => set("spokenVoice", voice));
+    const list = h("div");
+    const find = h("input.find", {
+      placeholder: tr("Search voices"),
+      "aria-label": tr("Search voices"),
+    });
+    const draw = () => {
+      const query = find.value.trim().toLowerCase();
+      const all =
+        voiceModelList.find((m) => m.id === prefs.spokenModel)?.voices || [];
+      const shown = all
+        .filter((v) => (v + " " + voiceTitle(v)).toLowerCase().includes(query))
+        .sort((a, b) => (b === chosen) - (a === chosen));
+      list.replaceChildren(
+        shown.length
+          ? choices(
+              tr("Voice"),
+              shown.map((v) => ({ value: v, title: voiceTitle(v) })),
+              chosen,
+              pick,
+            )
+          : tip(tr("Nothing found. Try another name.")),
+      );
+    };
+    find.oninput = draw;
+    if (voiceModelList) draw();
+    else
+      loadModels("voiceModels", { find, list }, (models) => {
+        voiceModelList = models;
+        draw();
+      });
+    const hear = btn("sec", tr("Hear this voice"), async () => {
+      if (playing) return endVoice();
+      playing = true;
+      hear.textContent = tr("Stop");
+      try {
+        await quietly(() => sky.invoke("hearVoice", true))();
+      } finally {
+        playing = false;
+        hear.textContent = tr("Hear this voice");
+      }
+    });
+    return [find, two(hear), list];
+  },
+  phone() {
+    const { phones, code, guest, connected, watch, watching } = prefs.phones;
+    const press = (action, id) =>
+      quietly(async () => {
+        applyPrefs(await sky.invoke("phone", action, id));
+      });
+    if (guest)
+      return [
+        h(
+          "b.sh",
+          null,
+          tr("Let {phone} use this computer?", { phone: guest.name }),
+        ),
+        h(
+          "p.sp2",
+          null,
+          tr(
+            "It can give Opensky requests, hear its replies and watch your screen. Allow it only if the phone shows {digits}.",
+            { digits: guest.digits },
+          ),
+        ),
+        two(
+          btn("sec", tr("Don’t allow"), press("refuse")),
+          btn("pri", tr("Allow"), press("allow")),
+        ),
+      ];
+    if (code)
+      return [
+        h(".qrbox", null, qrCode(code)),
+        tip(
+          tr(
+            "Scan this with the Opensky app on your phone. The code works once, for 2 minutes.",
+          ),
+        ),
+      ];
+    const now = phones.find((p) => p.connected);
+    if (now)
+      return [
+        row(
+          now.name,
+          tr("The microphone and Opensky’s voice are on the phone."),
+          "",
+          "ok",
+        ),
+        toggles(
+          tr("Phone can watch the screen"),
+          watching
+            ? tr("Watching now. The picture goes only to the phone.")
+            : tr("The picture goes only to the phone."),
+          watch,
+          attempt((on) => set("phoneScreen", on)),
+        ),
+        two(
+          btn("sec", tr("Remove phone"), press("remove", now.id)),
+          btn("sec", tr("Disconnect"), press("disconnect")),
+        ),
+      ];
+    return [
+      ...phones.map((p) =>
+        h(
+          "button.ln",
+          { onclick: press("connect", p.id), disabled: p.connecting },
+          h("span.st." + (p.there ? "ok" : "no")),
+          words(
+            p.name,
+            p.connecting
+              ? tr("Connecting…")
+              : p.there
+                ? tr("Ready. Click to connect.")
+                : tr("Open Opensky on the phone first"),
+          ),
+          h("span.r", null, draw("go")),
+        ),
+      ),
+      tip(
+        tr(
+          "Uses your Wi-Fi if both are on it, and the internet otherwise. Sound and picture are encrypted and go straight to the phone. A public relay only helps the two find each other.",
+        ),
+      ),
+      prefs.phones.turn &&
+        tip(
+          tr(
+            "If there’s no direct way, your TURN server passes them on, still encrypted.",
+          ),
+        ),
+      two(
+        ...phones
+          .filter((p) => !p.there)
+          .slice(0, 1)
+          .map((p) =>
+            btn(
+              "sec",
+              tr("Remove {phone}", { phone: p.name }),
+              press("remove", p.id),
+            ),
+          ),
+        btn(phones.length ? "sec" : "pri", tr("Add a phone"), press("add")),
+      ),
     ];
   },
   language() {
@@ -718,7 +1115,11 @@ const titles = {
   models: ["More models", "ai"],
   switch: ["Switch AI", "ai"],
   voice: ["Voice", "main"],
+  speech: ["Speech to text", "voice"],
+  speak: ["Spoken replies", "voice"],
+  voices: ["Voice", "speak"],
   language: ["Language", "voice"],
+  phone: ["Phone", "main"],
   ask: ["Ask before", "main"],
   access: ["Access", "main"],
   checks: ["Computer check", "access"],
@@ -861,6 +1262,7 @@ function go(next) {
   stopRecording();
   const settings = $("settings");
   const from = page;
+  if (from === "phone" && next !== from) endPairing();
   const [title, back] = titles[next] || [];
   if (back === from) positions.set(from, settings.scrollTop);
   page = next;
@@ -885,6 +1287,11 @@ function go(next) {
   if (next !== "main")
     settings.querySelector("input.find, [role=heading]").focus();
 }
+// Leaving the page takes the code away.
+function endPairing() {
+  if (prefs.phones?.code || prefs.phones?.guest)
+    sky.invoke("phone", "close").catch(() => {});
+}
 function openSettings(next = "main") {
   if (prefs?.wayland) return;
   stopListening();
@@ -895,6 +1302,8 @@ function openSettings(next = "main") {
   go(Object.hasOwn(pages, next) ? next : "main");
 }
 function closeSettings() {
+  endVoice();
+  if (page === "phone") endPairing();
   navigation++;
   checkResults = [];
   stopRecording();
@@ -933,6 +1342,24 @@ function applyPrefs(next) {
 
 $("gear").onclick = () =>
   $("settings").hidden ? openSettings() : closeSettings();
+// Drawn as shapes, so no picture has to be loaded.
+function qrCode(rows) {
+  const d = rows
+    .flatMap((row, y) =>
+      [...row].map((bit, x) => (bit === "1" ? `M${x} ${y}h1v1h-1z` : "")),
+    )
+    .join("");
+  const size = rows.length + 8;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", `-4 -4 ${size} ${size}`);
+  svg.setAttribute("class", "qr");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", tr("Code to scan"));
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", d);
+  svg.append(path);
+  return svg;
+}
 // Clicking anywhere else closes Settings, in the bar or in another app. Not
 // while that would lose something: text that isn't saved, keys being recorded
 // or a permission people are turning on in the system's own settings.
@@ -940,7 +1367,9 @@ function leaveSettings() {
   if (
     $("settings").hidden ||
     recording ||
-    (checking && ["access", "checks"].includes(page))
+    (checking && ["access", "checks"].includes(page)) ||
+    // The person is looking at the phone, or about to answer it.
+    (page === "phone" && (prefs.phones?.code || prefs.phones?.guest))
   )
     return;
   const area = $("settings").querySelector("textarea");

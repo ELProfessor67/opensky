@@ -1166,7 +1166,7 @@ const screens = {
         " ",
         h("u", null, tr("Turn on")),
       );
-    const live = prefs.hears === "ai" && prefs.configured;
+    const live = prefs.hears !== "here" && prefs.configured;
     const service = tr(serviceName(prefs.provider));
     const toggle = h(
       "button.tog",

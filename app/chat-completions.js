@@ -20,6 +20,7 @@ const {
   longPause,
 } = require("./commands");
 const { View, desktopTool } = require("./zoom");
+const { hearTool, secondsOf, heardEnough, mostHears } = require("./hear-tool");
 
 // This check only adds a hint to the displayed answer. Some gateways leave
 // a closing tool tag and an extra brace after the JSON. Never dispatch it.
@@ -83,14 +84,14 @@ const interrupted =
 
 // The calls in a reply. Nothing ran yet, so a wrong one can be corrected. An ID
 // that comes back could run something twice, so that ends the request.
-function callsIn(message, seen, label) {
+function callsIn(message, seen, label, names) {
   const calls = message.tool_calls ?? [];
   if (
     calls.some(
       (call) =>
         typeof call?.id !== "string" ||
         !call.id ||
-        call.function?.name !== tool.name,
+        !names.includes(call.function?.name),
     )
   )
     throw wrongCall();
@@ -135,7 +136,11 @@ class ChatCompletions {
     try {
       if (audio && this.speech.recognize) {
         this.arm();
-        this.status("Transcribing locally…");
+        this.status(
+          this.speech.remote
+            ? "Turning speech into text…"
+            : "Transcribing locally…",
+        );
         text = await this.speech.transcript(audio, turn.signal, pending);
         if (turn.signal.aborted) return;
         if (!text) return noTranscript(this, pending);
@@ -188,7 +193,21 @@ class ChatCompletions {
       const past = [];
       let box,
         correctionRound,
+        hears = 0,
         acted = false;
+      // The result of the first call. Only one runs at a time.
+      const respond = (message, calls, content) => {
+        messages.at(-1).content.splice(1);
+        messages.push(
+          message,
+          { role: "tool", tool_call_id: calls[0].id, content },
+          ...calls.slice(1).map(({ id }) => ({
+            role: "tool",
+            tool_call_id: id,
+            content: oneAtATime,
+          })),
+        );
+      };
       const cannotTell = () => {
         this.unfinished = null;
         this.remember(text, unsure);
@@ -260,10 +279,14 @@ class ChatCompletions {
           // DeepSeek refuses a request with tools if an earlier answer comes back
           // without the thoughts it sent along, also one that Opensky wrote.
           if (message.reasoning_content) this.thinks = true;
-          calls = callsIn(message, seen, label);
+          calls = callsIn(message, seen, label, [
+            tool.name,
+            ...(this.hear ? [hearTool.name] : []),
+          ]);
           if (calls.length) {
             if (dialogue) throw wrongCall();
-            next = view.resolve(readArguments(calls[0]).steps);
+            if (calls[0].function.name !== hearTool.name)
+              next = view.resolve(readArguments(calls[0]).steps);
           } else {
             const { content } = message;
             answer = typeof content === "string" && content.trim() && content;
@@ -308,6 +331,18 @@ class ChatCompletions {
           this.done(answer);
           return;
         }
+        if (!next) {
+          box = undefined;
+          const heard =
+            hears++ < mostHears
+              ? await this.hear(secondsOf(readArguments(calls[0])), turn.signal)
+              : heardEnough;
+          if (turn.signal.aborted) return;
+          // The person was asked something instead. Their answer starts over.
+          if (!heard) return void (this.unfinished = null);
+          respond(message, calls, heard);
+          continue;
+        }
         box = next.box;
         const steps = view.forComparison(next.steps ?? []);
         const same = (before) => repeats(before, steps);
@@ -324,20 +359,7 @@ class ChatCompletions {
         if (!box && !view.unsent) acted = true;
         // Scrolling on is no sign of trouble. One more item in the cart is.
         if (!view.unsent && steps.some(leavesTraces)) past.push(steps);
-        messages.at(-1).content.splice(1);
-        messages.push(
-          message,
-          {
-            role: "tool",
-            tool_call_id: calls[0].id,
-            content: result || "Executed",
-          },
-          ...calls.slice(1).map(({ id }) => ({
-            role: "tool",
-            tool_call_id: id,
-            content: oneAtATime,
-          })),
-        );
+        respond(message, calls, result || "Executed");
       }
       throw Error(longPause);
     } catch (e) {
@@ -358,7 +380,10 @@ class ChatCompletions {
       messages,
       tools: dialogue
         ? undefined
-        : [{ type: "function", function: { name, description, parameters } }],
+        : [
+            { name, description, parameters },
+            ...(this.hear ? [hearTool] : []),
+          ].map((fn) => ({ type: "function", function: fn })),
       ...this.options?.(),
     };
   }
