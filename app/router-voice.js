@@ -224,11 +224,11 @@ async function sayAway(
 // Says the pieces in order. While one plays, only the next is on its way, so
 // Stop never leaves a whole answer to pay for. Each piece is handed over before
 // the one before it ends, so there's no gap. `ready` is an opening that was
-// already asked for.
-async function speakAway(text, { play, ready, ...options }) {
+// already asked for, and `say` turns one piece into sound.
+async function speakAway(text, { play, ready, say = sayAway, ...options }) {
   const pieces = spokenText(text);
   const get = (i) => {
-    const sound = i < pieces.length ? sayAway(pieces[i], options) : undefined;
+    const sound = i < pieces.length ? say(pieces[i], options) : undefined;
     // Stop can come before anybody waits for this one.
     sound?.catch(() => {});
     return sound;

@@ -42,6 +42,10 @@ const slots = {
   trustedrouter: "trustedRouterSecret",
   routerlive: "routerSecret",
   gemini: "geminiSecret",
+  // These only hear or speak. They can't be the AI.
+  deepgram: "deepgramSecret",
+  sarvam: "sarvamSecret",
+  bakbak: "bakbakSecret",
 };
 const variables = {
   openai: "OPENAI_API_KEY",
@@ -54,6 +58,9 @@ const variables = {
   trustedrouter: "TRUSTEDROUTER_API_KEY",
   routerlive: "OPENROUTER_API_KEY",
   gemini: "GEMINI_API_KEY",
+  deepgram: "DEEPGRAM_API_KEY",
+  sarvam: "SARVAM_API_KEY",
+  bakbak: "BAKBAK_API_KEY",
 };
 // Read only the provider settings we use. Keep credentials out of the
 // environment inherited by helpers, browsers and other apps we start.
@@ -97,6 +104,7 @@ const defaults = {
   studio: "",
   minicpm: "MiniCPM-o 4.5",
   chatgpt: "",
+  claude: "claude-sonnet-5-6",
 };
 
 // Keep existing fallback priority so adding another key does not reroute requests.
@@ -179,6 +187,27 @@ function validModel(id, model) {
   if (id === "custom")
     return !!model.trim() && /^[^\p{Cc}]{1,256}$/u.test(model);
   return /^[~a-zA-Z0-9._:/-]{1,160}$/.test(model);
+}
+// `replaces` is a key set on the computer that this one now goes before.
+function storeKey(id, config, secret, storage, replaces) {
+  if (
+    !storage.isEncryptionAvailable() ||
+    (typeof storage.getSelectedStorageBackend === "function" &&
+      storage.getSelectedStorageBackend() === "basic_text")
+  )
+    throw Error(
+      id === "custom"
+        ? "Unlock the system key store or set both OPENSKY_CUSTOM_BASE_URL and OPENSKY_CUSTOM_API_KEY."
+        : "Unlock the system key store or set " + variables[id] + ".",
+    );
+  const slot = slots[id];
+  return {
+    ...config,
+    [slot]: storage.encryptString(secret).toString("base64"),
+    ...(replaces && {
+      enteredKeys: [...new Set([...(config.enteredKeys ?? []), slot])],
+    }),
+  };
 }
 function saveConfig(config, prefs, storage, env = process.env) {
   const { provider: id, model, key, remove } = prefs;
@@ -267,19 +296,13 @@ function saveConfig(config, prefs, storage, env = process.env) {
         /^(AIza|AQ\.)/.test(key)
       )
         throw Error("Choose Google for this key.");
-      if (
-        !storage.isEncryptionAvailable() ||
-        (typeof storage.getSelectedStorageBackend === "function" &&
-          storage.getSelectedStorageBackend() === "basic_text")
-      )
-        throw Error(
-          id === "custom"
-            ? "Unlock the system key store or set both OPENSKY_CUSTOM_BASE_URL and OPENSKY_CUSTOM_API_KEY."
-            : "Unlock the system key store or set " + variables[id] + ".",
-        );
-      const secret = id === "custom" ? next.customBaseUrl + "\n" + key : key;
-      next[slot] = storage.encryptString(secret).toString("base64");
-      if (replaces) next.enteredKeys = [...(next.enteredKeys ?? []), slot];
+      next = storeKey(
+        id,
+        next,
+        id === "custom" ? next.customBaseUrl + "\n" + key : key,
+        storage,
+        replaces,
+      );
     }
     if (id !== "custom" && !env[variables[id]] && !next[slot] && !remove)
       throw Error("Enter your " + names[id] + " API key.");
@@ -342,6 +365,8 @@ module.exports = {
   credentials,
   readKey,
   saveConfig,
+  storeKey,
+  activeVariable,
   forgetKey,
   validModel,
   hasCapability,

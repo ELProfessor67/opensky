@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld("sky", {
         "models",
         "speechModels",
         "voiceModels",
+        "voiceKey",
         "hearVoice",
         "phone",
         "permissions",

@@ -98,6 +98,59 @@ module.exports = async function checkSetup({
     await run('view.querySelector(".foot .rnd").click()');
     await title("Choose your AI");
   }
+  // Claude Code is never started here. Without it, the guide is one click away,
+  // and a failed or finished sign-in connects nothing by itself.
+  {
+    const claude = require("../app/claude");
+    const { inspect, login } = claude;
+    const about = { installed: false, signedIn: false, models: [] };
+    const picture = async (name) => {
+      await wait(700);
+      if (process.env.SKY_TEST_IMAGES)
+        require("node:fs").writeFileSync(
+          require("node:path").join(process.env.SKY_TEST_IMAGES, name + ".png"),
+          (await win.webContents.capturePage()).toPNG(),
+        );
+    };
+    claude.inspect = async () => ({ ...about });
+    claude.login = async () => {
+      throw Error("Sign-in timed out. Try again.");
+    };
+    try {
+      await picture("setup-ai");
+      assert(await run("document.body.scrollWidth <= innerWidth"));
+      assert(
+        await run(
+          '[...view.querySelectorAll(".way")].every((w) => w.scrollHeight <= w.clientHeight + 1)',
+        ),
+        "A way in is cut off",
+      );
+      await run('go("claude")');
+      await title("Claude isn’t connected yet");
+      await picture("setup-claude-missing");
+      const opened = shell.opened.length;
+      await run('view.querySelector(".foot .link").click()');
+      await until(() => shell.opened.length > opened, "the guide");
+      assert.equal(shell.opened.pop(), "https://code.claude.com/docs/en/setup");
+      about.installed = true;
+      await next();
+      await sees('view.textContent.includes("Sign-in timed out")');
+      claude.login = async () => {
+        about.signedIn = true;
+        about.models = ["claude-haiku-5-5", "claude-sonnet-5-6"];
+      };
+      await next();
+      await title("Claude is ready");
+      await sees('!$("next").disabled');
+      await picture("setup-claude");
+      assert(await run('view.textContent.includes("Claude Sonnet 5.6")'));
+      assert.equal(await run("prefs.configured"), false);
+      await run('view.querySelector(".foot .rnd").click()');
+      await title("Choose your AI");
+    } finally {
+      Object.assign(claude, { inspect, login });
+    }
+  }
   // Simulate progress without ever starting a real model download. Cancel
   // uses the real setup bridge and reads the idle state from the main process.
   await run('go("local")');

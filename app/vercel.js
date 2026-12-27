@@ -33,15 +33,23 @@ class WhisperGateway extends ChatCompletions {
 
   constructor(...args) {
     super(...args);
-    this.speech.useLocalTranscription(
-      (audio, signal) =>
-        transcribe(audio, this.request, signal, this.language, this.tr),
-      this.partial && ((text) => this.partial(text)),
-      (text) => complete(text, this.shortcuts, this.language),
-    );
+    const partial = this.partial && ((text) => this.partial(text));
+    const whole = (text) => complete(text, this.shortcuts, this.language);
+    // A speech service the person chose gets the voice as a clip. The AI still
+    // only gets the words.
+    if (this.hearAway)
+      this.speech.useRemoteTranscription(this.hearAway, partial, whole);
+    else
+      this.speech.useLocalTranscription(
+        (audio, signal) =>
+          transcribe(audio, this.request, signal, this.language, this.tr),
+        partial,
+        whole,
+      );
   }
-  voiceReady() {
-    return ready("whisper", this.request);
+  async voiceReady() {
+    // Nothing has to start on this computer.
+    if (!this.hearAway) await ready("whisper", this.request);
   }
 }
 class Vercel extends WhisperGateway {

@@ -2,18 +2,23 @@ const { languageCode } = require("./languages");
 const { pointerMode } = require("./input-guard");
 const { speechModel } = require("./router-speech");
 const { voiceName } = require("./router-voice");
+const { voiceServices } = require("./ai");
 
 // Settings apply one at a time, as soon as someone changes them. Each has its
 // own check, so a window can't store anything else.
 const flag = (value) => typeof value === "boolean";
+const ownModel = (kind, value) =>
+  voiceServices.some((s) => s[kind]?.some((m) => m.id === value));
 const options = {
   voice: flag,
   autoListen: flag,
   localVoice: flag,
   // Empty means that this computer does it.
-  routerSpeech: (value) => value === "" || speechModel(value),
+  routerSpeech: (value) =>
+    value === "" || speechModel(value) || ownModel("hears", value),
   // Empty means that replies are only written.
-  spokenModel: (value) => value === "" || speechModel(value),
+  spokenModel: (value) =>
+    value === "" || speechModel(value) || ownModel("speaks", value),
   spokenVoice: voiceName,
   hearComputer: flag,
   // Whether a connected phone may watch the screen.

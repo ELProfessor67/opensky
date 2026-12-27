@@ -333,7 +333,6 @@ const korean = {
   "Add it": "추가",
   "This model needs a newer ChatGPT connector. Press Switch, then ChatGPT, and Opensky adds it.":
     "이 모델에는 최신 ChatGPT 연결 프로그램이 필요합니다. ‘바꾸기’를 누르고 ChatGPT를 선택하면 Opensky가 추가합니다.",
-  "ChatGPT needs you to sign in": "ChatGPT에 로그인해야 합니다",
   "Sign in to carry on. Your settings are still here.":
     "계속하려면 로그인하세요. 설정은 그대로 있습니다.",
   "You’ve reached your {service} limit": "{service} 한도에 도달했습니다",
@@ -522,16 +521,8 @@ const korean = {
   "Hear what this computer plays": "이 컴퓨터에서 재생되는 소리 듣기",
   "Off. Opensky only hears your microphone.":
     "꺼짐. Opensky는 마이크 소리만 듣습니다.",
-  "Only when you ask about it, for up to 30 seconds. The sound goes to OpenRouter.":
-    "물어볼 때만 최대 30초 동안 듣습니다. 소리는 OpenRouter로 전송됩니다.",
-  "Only when you ask about it, for up to 30 seconds. Only the words go to OpenRouter.":
-    "물어볼 때만 최대 30초 동안 듣습니다. 텍스트만 OpenRouter로 전송됩니다.",
   "I can’t hear what this computer plays":
     "이 컴퓨터에서 재생되는 소리를 들을 수 없습니다",
-  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to OpenRouter.":
-    "동영상이나 통화에 대해 물어보려면 켜세요. Opensky는 물어볼 때만 최대 30초 동안 듣습니다. 소리는 OpenRouter로 전송됩니다.",
-  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. Only the words go to OpenRouter.":
-    "동영상이나 통화에 대해 물어보려면 켜세요. Opensky는 물어볼 때만 최대 30초 동안 듣습니다. 텍스트만 OpenRouter로 전송됩니다.",
   "Hearing this computer": "컴퓨터 소리 듣는 중",
   "Nothing was playing": "재생 중인 소리가 없었습니다",
   "Start the video or the call, then try again.":
@@ -578,8 +569,6 @@ const korean = {
     "모델을 불러오지 못했습니다. 인터넷 연결을 확인하세요.",
   "Private and free. Works offline.":
     "비공개이며 무료입니다. 오프라인에서도 작동합니다.",
-  "Couldn’t hear you through OpenRouter":
-    "OpenRouter를 통해 음성을 듣지 못했습니다",
   "Nothing was done. You can still type.":
     "실행된 작업이 없습니다. 텍스트 입력은 계속 사용할 수 있습니다.",
   "Use {computer}": "{computer} 사용",
@@ -635,13 +624,8 @@ const korean = {
   "Start listening when Opensky opens": "Opensky를 열 때 듣기 시작",
   "{service} hears you directly while you talk.":
     "말하는 동안 {service}에서 음성을 직접 듣습니다.",
-  "Turn speech into text on {computer}": "{computer}에서 음성을 텍스트로 변환",
-  "The sound is never saved or sent": "소리는 저장하거나 전송하지 않습니다",
-  "Off. ChatGPT hears you directly.": "꺼짐. ChatGPT에서 음성을 직접 듣습니다.",
   "This ChatGPT model can’t hear you. Open Settings → Voice and turn speech into text on this computer.":
     "이 ChatGPT 모델은 음성을 들을 수 없습니다. 설정 → 음성을 열고 이 컴퓨터에서 음성을 텍스트로 변환하도록 켜세요.",
-  "Speech is turned into text on {computer}. The sound is never saved or sent.":
-    "음성은 {computer}에서 텍스트로 변환됩니다. 소리는 저장하거나 전송하지 않습니다.",
   "Search {count} languages": "언어 {count}개 검색",
   "Search languages": "언어 검색",
   "Switches as you do": "말하는 언어에 맞춰 바뀝니다",
@@ -1072,6 +1056,93 @@ const korean = {
   "Don’t allow": "허용 안 함",
   "If there’s no direct way, your TURN server passes them on, still encrypted.":
     "직접 연결할 방법이 없으면 TURN 서버가 암호화된 상태 그대로 전달합니다.",
+  "{service} needs you to sign in": "{service}에 로그인해야 합니다",
+  "Only when you ask about it, for up to 30 seconds. The sound goes to {ai}.":
+    "물어볼 때만 최대 30초 동안 듣습니다. 소리는 {ai}(으)로 전송됩니다.",
+  "Only when you ask about it, for up to 30 seconds. Only the words go to {ai}.":
+    "물어볼 때만 최대 30초 동안 듣습니다. 텍스트만 {ai}(으)로 전송됩니다.",
+  "Only when you ask about it, for up to 30 seconds. The sound goes to {service} and the words go to {ai}.":
+    "물어볼 때만 최대 30초 동안 듣습니다. 소리는 {service}(으)로, 텍스트는 {ai}(으)로 전송됩니다.",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to {ai}.":
+    "동영상이나 통화에 대해 물어보려면 켜세요. Opensky는 물어볼 때만 최대 30초 동안 듣습니다. 소리는 {ai}(으)로 전송됩니다.",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. Only the words go to {ai}.":
+    "동영상이나 통화에 대해 물어보려면 켜세요. Opensky는 물어볼 때만 최대 30초 동안 듣습니다. 텍스트만 {ai}(으)로 전송됩니다.",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to {service} and the words go to {ai}.":
+    "동영상이나 통화에 대해 물어보려면 켜세요. Opensky는 물어볼 때만 최대 30초 동안 듣습니다. 소리는 {service}(으)로, 텍스트는 {ai}(으)로 전송됩니다.",
+  "Couldn’t hear you through {speech}":
+    "{speech}을(를) 통해 음성을 듣지 못했습니다",
+  "{speech} didn’t accept your key": "{speech}에서 키를 승인하지 않았습니다",
+  "Nothing was done. Paste a new key, or let {computer} hear you.":
+    "아무 작업도 하지 않았습니다. 새 키를 붙여넣거나 {computer}에서 음성을 듣게 하세요.",
+  "Voice settings": "음성 설정",
+  "{service} key": "{service} 키",
+  "Add a key to choose from its models":
+    "키를 추가하면 모델을 선택할 수 있습니다",
+  "Your voice goes to {service}. {service} may charge for it.":
+    "음성이 {service}(으)로 전송됩니다. {service}에서 요금을 청구할 수 있습니다.",
+  "What Opensky says goes to {service}. {service} may charge for it.":
+    "Opensky가 말하는 내용이 {service}(으)로 전송됩니다. {service}에서 요금을 청구할 수 있습니다.",
+  "Save key": "키 저장",
+  "Get a key": "키 받기",
+  "Remove key": "키 제거",
+  "It turns your voice into text. Your voice goes to {service}, which may charge for it.":
+    "음성을 텍스트로 변환합니다. 음성은 {service}(으)로 전송되며 요금이 청구될 수 있습니다.",
+  "It says replies out loud. What Opensky says goes to {service}, which may charge for it.":
+    "답변을 소리 내어 말합니다. Opensky가 말하는 내용은 {service}(으)로 전송되며 요금이 청구될 수 있습니다.",
+  "Its models can turn your voice into text or say replies. OpenRouter charges for them.":
+    "이 서비스의 모델은 음성을 텍스트로 변환하거나 답변을 말할 수 있습니다. OpenRouter에서 요금을 청구합니다.",
+  "Use Claude": "Claude 사용",
+  "With the plan you have, through Claude Code.":
+    "Claude Code를 통해 지금 쓰는 요금제로 사용합니다.",
+  "Claude isn’t connected yet": "Claude가 아직 연결되지 않았습니다",
+  "Opensky reaches your plan through Claude Code, a program from Anthropic. Install it with the guide, then try again.":
+    "Opensky는 Anthropic의 프로그램인 Claude Code를 통해 요금제에 연결합니다. 안내에 따라 설치한 뒤 다시 시도하세요.",
+  "Not on {computer} yet": "아직 {computer}에 없습니다",
+  "Find Claude Code": "Claude Code 찾기",
+  "Made by Anthropic": "Anthropic 제작",
+  "Pick a model on your plan": "요금제에서 모델 선택",
+  "Connecting Claude": "Claude 연결 중",
+  "Your sign-in stays in Claude Code. Opensky never sees it.":
+    "로그인 정보는 Claude Code에만 남습니다. Opensky는 볼 수 없습니다.",
+  Found: "찾음",
+  "Claude is ready": "Claude가 준비되었습니다",
+  "Connecting to Claude…": "Claude 연결 중…",
+  "Claude ended the turn during an action.":
+    "작업 중에 Claude가 응답을 끝냈습니다.",
+  "Install Claude Code first, then connect Claude in Settings.":
+    "먼저 Claude Code를 설치한 뒤 설정에서 Claude를 연결하세요.",
+  "Sign in to Claude in Opensky Settings.":
+    "Opensky 설정에서 Claude에 로그인하세요.",
+  "Your Claude plan doesn’t offer this model. Choose another one in Settings.":
+    "사용 중인 Claude 요금제에서는 이 모델을 쓸 수 없습니다. 설정에서 다른 모델을 선택하세요.",
+  "Claude Code stopped. Try again.":
+    "Claude Code가 중단되었습니다. 다시 시도하세요.",
+  "The quickest. Uses the least of your plan.":
+    "가장 빠릅니다. 요금제 사용량이 가장 적습니다.",
+  "Hears Hindi and English in one sentence. 50+ languages.":
+    "한 문장에 섞인 힌디어와 영어를 알아듣습니다. 50개 이상의 언어.",
+  "English and 10 Indian languages. Many voices.":
+    "영어와 인도 언어 10개. 다양한 음성.",
+  "English and 10 Indian languages.": "영어와 인도 언어 10개.",
+  "Hindi, English and Kannada.": "힌디어, 영어, 칸나다어.",
+  "English and 11 Indian languages.": "영어와 남아시아 언어 11개.",
+  "{service} didn’t accept your key. Check it in Settings → Voice.":
+    "{service}에서 키를 승인하지 않았습니다. 설정 → 음성에서 확인하세요.",
+  "{service} needs more credits. Add some there.":
+    "{service} 크레딧이 더 필요합니다. 해당 서비스에서 충전하세요.",
+  "{service} rate limit reached. Try again shortly.":
+    "{service} 사용 한도에 도달했습니다. 잠시 후 다시 시도하세요.",
+  "{service} couldn’t turn speech into text.":
+    "{service}에서 음성을 텍스트로 변환하지 못했습니다.",
+  "{service} took more than {seconds} seconds to turn speech into text.":
+    "{service}에서 {seconds}초 안에 음성을 텍스트로 변환하지 못했습니다.",
+  "Claude usage limit reached.": "Claude 사용 한도에 도달했습니다.",
+  "Could not reach Claude. Check your network.":
+    "Claude에 연결할 수 없습니다. 네트워크를 확인하세요.",
+  "Claude couldn’t finish this request. Try again.":
+    "Claude가 요청을 완료하지 못했습니다. 다시 시도하세요.",
+  "{service} can’t say this language. Choose another voice model.":
+    "{service}에서는 이 언어를 말할 수 없습니다. 다른 음성 모델을 선택하세요.",
 };
 
 const simplifiedChinese = {
@@ -1372,7 +1443,6 @@ const simplifiedChinese = {
   "Add it": "添加",
   "This model needs a newer ChatGPT connector. Press Switch, then ChatGPT, and Opensky adds it.":
     "此模型需要更新的 ChatGPT 连接器。点击“切换”，再选择 ChatGPT，Opensky 就会添加。",
-  "ChatGPT needs you to sign in": "ChatGPT 需要你登录",
   "Sign in to carry on. Your settings are still here.":
     "登录后即可继续。你的设置仍在。",
   "You’ve reached your {service} limit": "你已达到 {service} 的使用上限",
@@ -1550,15 +1620,7 @@ const simplifiedChinese = {
   Speaking: "正在朗读",
   "Hear what this computer plays": "聆听这台电脑播放的声音",
   "Off. Opensky only hears your microphone.": "已关闭。Opensky 只听麦克风。",
-  "Only when you ask about it, for up to 30 seconds. The sound goes to OpenRouter.":
-    "仅在你问到时聆听，最长 30 秒。声音会发送给 OpenRouter。",
-  "Only when you ask about it, for up to 30 seconds. Only the words go to OpenRouter.":
-    "仅在你问到时聆听，最长 30 秒。只有文字会发送给 OpenRouter。",
   "I can’t hear what this computer plays": "我听不到这台电脑播放的声音",
-  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to OpenRouter.":
-    "打开后即可询问视频或通话的内容。Opensky 仅在你问到时聆听，最长 30 秒。声音会发送给 OpenRouter。",
-  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. Only the words go to OpenRouter.":
-    "打开后即可询问视频或通话的内容。Opensky 仅在你问到时聆听，最长 30 秒。只有文字会发送给 OpenRouter。",
   "Hearing this computer": "正在聆听电脑声音",
   "Nothing was playing": "没有正在播放的声音",
   "Start the video or the call, then try again.":
@@ -1602,7 +1664,6 @@ const simplifiedChinese = {
   "Couldn’t load the models. Check your internet connection.":
     "无法加载模型。请检查网络连接。",
   "Private and free. Works offline.": "私密且免费。可离线使用。",
-  "Couldn’t hear you through OpenRouter": "无法通过 OpenRouter 听到你的声音",
   "Nothing was done. You can still type.": "未执行任何操作。你仍可以输入文字。",
   "Use {computer}": "使用{computer}",
   "OpenRouter took more than {seconds} seconds to turn speech into text.":
@@ -1653,13 +1714,8 @@ const simplifiedChinese = {
   "Start listening when Opensky opens": "打开 Opensky 时开始聆听",
   "{service} hears you directly while you talk.":
     "说话时，{service} 会直接听到你的声音。",
-  "Turn speech into text on {computer}": "在{computer}上把语音转成文字",
-  "The sound is never saved or sent": "声音绝不会被保存或发送",
-  "Off. ChatGPT hears you directly.": "已关闭。ChatGPT 会直接听到你的声音。",
   "This ChatGPT model can’t hear you. Open Settings → Voice and turn speech into text on this computer.":
     "这个 ChatGPT 模型听不到声音。请打开“设置 → 语音”，选择在这台电脑上把语音转成文字。",
-  "Speech is turned into text on {computer}. The sound is never saved or sent.":
-    "语音在{computer}上转成文字。声音绝不会被保存或发送。",
   "Search {count} languages": "搜索 {count} 种语言",
   "Search languages": "搜索语言",
   "Switches as you do": "随你使用的语言切换",
@@ -2133,6 +2189,87 @@ const simplifiedChinese = {
   "Don’t allow": "不允许",
   "If there’s no direct way, your TURN server passes them on, still encrypted.":
     "如果无法直接连接，将由你的 TURN 服务器转发，内容仍然加密。",
+  "{service} needs you to sign in": "{service} 需要你登录",
+  "Only when you ask about it, for up to 30 seconds. The sound goes to {ai}.":
+    "仅在你问到时聆听，最长 30 秒。声音会发送给 {ai}。",
+  "Only when you ask about it, for up to 30 seconds. Only the words go to {ai}.":
+    "仅在你问到时聆听，最长 30 秒。只有文字会发送给 {ai}。",
+  "Only when you ask about it, for up to 30 seconds. The sound goes to {service} and the words go to {ai}.":
+    "仅在你问到时聆听，最长 30 秒。声音会发送给 {service}，文字会发送给 {ai}。",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to {ai}.":
+    "打开后即可询问视频或通话的内容。Opensky 仅在你问到时聆听，最长 30 秒。声音会发送给 {ai}。",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. Only the words go to {ai}.":
+    "打开后即可询问视频或通话的内容。Opensky 仅在你问到时聆听，最长 30 秒。只有文字会发送给 {ai}。",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to {service} and the words go to {ai}.":
+    "打开后即可询问视频或通话的内容。Opensky 仅在你问到时聆听，最长 30 秒。声音会发送给 {service}，文字会发送给 {ai}。",
+  "Couldn’t hear you through {speech}": "无法通过 {speech} 听到你的声音",
+  "{speech} didn’t accept your key": "{speech} 未接受你的密钥",
+  "Nothing was done. Paste a new key, or let {computer} hear you.":
+    "未执行任何操作。请粘贴新密钥，或改由{computer}聆听。",
+  "Voice settings": "语音设置",
+  "{service} key": "{service} 密钥",
+  "Add a key to choose from its models": "添加密钥后即可选择其模型",
+  "Your voice goes to {service}. {service} may charge for it.":
+    "你的声音会发送给 {service}。{service} 可能会收取费用。",
+  "What Opensky says goes to {service}. {service} may charge for it.":
+    "Opensky 朗读的内容会发送给 {service}。{service} 可能会收取费用。",
+  "Save key": "保存密钥",
+  "Get a key": "获取密钥",
+  "Remove key": "移除密钥",
+  "It turns your voice into text. Your voice goes to {service}, which may charge for it.":
+    "它会把你的声音转成文字。你的声音会发送给 {service}，该公司可能会收取费用。",
+  "It says replies out loud. What Opensky says goes to {service}, which may charge for it.":
+    "它会朗读回复。Opensky 朗读的内容会发送给 {service}，该公司可能会收取费用。",
+  "Its models can turn your voice into text or say replies. OpenRouter charges for them.":
+    "其模型可以把你的声音转成文字，或朗读回复。OpenRouter 会收取费用。",
+  "Use Claude": "使用 Claude",
+  "With the plan you have, through Claude Code.":
+    "通过 Claude Code 使用你现有的套餐。",
+  "Claude isn’t connected yet": "Claude 尚未连接",
+  "Opensky reaches your plan through Claude Code, a program from Anthropic. Install it with the guide, then try again.":
+    "Opensky 通过 Anthropic 的程序 Claude Code 使用你的套餐。请按指南安装，然后重试。",
+  "Not on {computer} yet": "{computer}上还没有",
+  "Find Claude Code": "查找 Claude Code",
+  "Made by Anthropic": "由 Anthropic 开发",
+  "Pick a model on your plan": "从你的套餐中选择模型",
+  "Connecting Claude": "正在连接 Claude",
+  "Your sign-in stays in Claude Code. Opensky never sees it.":
+    "登录信息只保留在 Claude Code 中，Opensky 无法看到。",
+  Found: "已找到",
+  "Claude is ready": "Claude 已就绪",
+  "Connecting to Claude…": "正在连接 Claude…",
+  "Claude ended the turn during an action.": "Claude 在执行操作时结束了回复。",
+  "Install Claude Code first, then connect Claude in Settings.":
+    "请先安装 Claude Code，然后在设置中连接 Claude。",
+  "Sign in to Claude in Opensky Settings.": "请在 Opensky 设置中登录 Claude。",
+  "Your Claude plan doesn’t offer this model. Choose another one in Settings.":
+    "你的 Claude 套餐不提供此模型。请在设置中选择其他模型。",
+  "Claude Code stopped. Try again.": "Claude Code 已停止。请重试。",
+  "The quickest. Uses the least of your plan.":
+    "速度最快，占用的套餐额度最少。",
+  "Hears Hindi and English in one sentence. 50+ languages.":
+    "能听懂同一句话中的印地语和英语。支持 50 多种语言。",
+  "English and 10 Indian languages. Many voices.":
+    "英语和 10 种印度语言，声音丰富。",
+  "English and 10 Indian languages.": "英语和 10 种印度语言。",
+  "Hindi, English and Kannada.": "印地语、英语和卡纳达语。",
+  "English and 11 Indian languages.": "英语和 11 种印度语言。",
+  "{service} didn’t accept your key. Check it in Settings → Voice.":
+    "{service} 未接受你的密钥。请在“设置 → 语音”中检查。",
+  "{service} needs more credits. Add some there.":
+    "{service} 余额不足。请前往该服务充值。",
+  "{service} rate limit reached. Try again shortly.":
+    "已达到 {service} 速率限制。请稍后重试。",
+  "{service} couldn’t turn speech into text.": "{service} 未能将语音转成文字。",
+  "{service} took more than {seconds} seconds to turn speech into text.":
+    "{service} 未能在 {seconds} 秒内将语音转成文字。",
+  "Claude usage limit reached.": "已达到 Claude 使用上限。",
+  "Could not reach Claude. Check your network.":
+    "无法连接 Claude。请检查网络。",
+  "Claude couldn’t finish this request. Try again.":
+    "Claude 未能完成此请求。请重试。",
+  "{service} can’t say this language. Choose another voice model.":
+    "{service} 无法朗读这种语言。请选择其他语音模型。",
 };
 
 const traditionalChinese = {
@@ -2433,7 +2570,6 @@ const traditionalChinese = {
   "Add it": "加入",
   "This model needs a newer ChatGPT connector. Press Switch, then ChatGPT, and Opensky adds it.":
     "此模型需要較新的 ChatGPT 連接器。按一下「切換」，再選擇 ChatGPT，Opensky 就會加入。",
-  "ChatGPT needs you to sign in": "ChatGPT 需要你登入",
   "Sign in to carry on. Your settings are still here.":
     "登入後即可繼續。你的設定仍在。",
   "You’ve reached your {service} limit": "你已達到 {service} 的使用上限",
@@ -2611,15 +2747,7 @@ const traditionalChinese = {
   Speaking: "正在朗讀",
   "Hear what this computer plays": "聆聽這台電腦播放的聲音",
   "Off. Opensky only hears your microphone.": "已關閉。Opensky 只聽麥克風。",
-  "Only when you ask about it, for up to 30 seconds. The sound goes to OpenRouter.":
-    "僅在你問到時聆聽，最長 30 秒。聲音會傳送給 OpenRouter。",
-  "Only when you ask about it, for up to 30 seconds. Only the words go to OpenRouter.":
-    "僅在你問到時聆聽，最長 30 秒。只有文字會傳送給 OpenRouter。",
   "I can’t hear what this computer plays": "我聽不到這台電腦播放的聲音",
-  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to OpenRouter.":
-    "開啟後即可詢問影片或通話的內容。Opensky 僅在你問到時聆聽，最長 30 秒。聲音會傳送給 OpenRouter。",
-  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. Only the words go to OpenRouter.":
-    "開啟後即可詢問影片或通話的內容。Opensky 僅在你問到時聆聽，最長 30 秒。只有文字會傳送給 OpenRouter。",
   "Hearing this computer": "正在聆聽電腦聲音",
   "Nothing was playing": "沒有正在播放的聲音",
   "Start the video or the call, then try again.":
@@ -2663,7 +2791,6 @@ const traditionalChinese = {
   "Couldn’t load the models. Check your internet connection.":
     "無法載入模型。請檢查網路連線。",
   "Private and free. Works offline.": "私密且免費。可離線使用。",
-  "Couldn’t hear you through OpenRouter": "無法透過 OpenRouter 聽到你的聲音",
   "Nothing was done. You can still type.": "未執行任何操作。你仍可以輸入文字。",
   "Use {computer}": "使用{computer}",
   "OpenRouter took more than {seconds} seconds to turn speech into text.":
@@ -2714,13 +2841,8 @@ const traditionalChinese = {
   "Start listening when Opensky opens": "開啟 Opensky 時開始聆聽",
   "{service} hears you directly while you talk.":
     "說話時，{service} 會直接聽到你的聲音。",
-  "Turn speech into text on {computer}": "在{computer}上把語音轉成文字",
-  "The sound is never saved or sent": "聲音絕不會被儲存或傳送",
-  "Off. ChatGPT hears you directly.": "已關閉。ChatGPT 會直接聽到你的聲音。",
   "This ChatGPT model can’t hear you. Open Settings → Voice and turn speech into text on this computer.":
     "這個 ChatGPT 模型聽不到聲音。請開啟「設定 → 語音」，選擇在這台電腦上把語音轉成文字。",
-  "Speech is turned into text on {computer}. The sound is never saved or sent.":
-    "語音在{computer}上轉成文字。聲音絕不會被儲存或傳送。",
   "Search {count} languages": "搜尋 {count} 種語言",
   "Search languages": "搜尋語言",
   "Switches as you do": "隨你使用的語言切換",
@@ -3195,6 +3317,87 @@ const traditionalChinese = {
   "Don’t allow": "不允許",
   "If there’s no direct way, your TURN server passes them on, still encrypted.":
     "如果無法直接連線，將由你的 TURN 伺服器轉送，內容仍然加密。",
+  "{service} needs you to sign in": "{service} 需要你登入",
+  "Only when you ask about it, for up to 30 seconds. The sound goes to {ai}.":
+    "僅在你問到時聆聽，最長 30 秒。聲音會傳送給 {ai}。",
+  "Only when you ask about it, for up to 30 seconds. Only the words go to {ai}.":
+    "僅在你問到時聆聽，最長 30 秒。只有文字會傳送給 {ai}。",
+  "Only when you ask about it, for up to 30 seconds. The sound goes to {service} and the words go to {ai}.":
+    "僅在你問到時聆聽，最長 30 秒。聲音會傳送給 {service}，文字會傳送給 {ai}。",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to {ai}.":
+    "開啟後即可詢問影片或通話的內容。Opensky 僅在你問到時聆聽，最長 30 秒。聲音會傳送給 {ai}。",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. Only the words go to {ai}.":
+    "開啟後即可詢問影片或通話的內容。Opensky 僅在你問到時聆聽，最長 30 秒。只有文字會傳送給 {ai}。",
+  "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to {service} and the words go to {ai}.":
+    "開啟後即可詢問影片或通話的內容。Opensky 僅在你問到時聆聽，最長 30 秒。聲音會傳送給 {service}，文字會傳送給 {ai}。",
+  "Couldn’t hear you through {speech}": "無法透過 {speech} 聽到你的聲音",
+  "{speech} didn’t accept your key": "{speech} 未接受你的金鑰",
+  "Nothing was done. Paste a new key, or let {computer} hear you.":
+    "未執行任何操作。請貼上新金鑰，或改由{computer}聆聽。",
+  "Voice settings": "語音設定",
+  "{service} key": "{service} 金鑰",
+  "Add a key to choose from its models": "新增金鑰後即可選擇其模型",
+  "Your voice goes to {service}. {service} may charge for it.":
+    "你的聲音會傳送給 {service}。{service} 可能會收取費用。",
+  "What Opensky says goes to {service}. {service} may charge for it.":
+    "Opensky 朗讀的內容會傳送給 {service}。{service} 可能會收取費用。",
+  "Save key": "儲存金鑰",
+  "Get a key": "取得金鑰",
+  "Remove key": "移除金鑰",
+  "It turns your voice into text. Your voice goes to {service}, which may charge for it.":
+    "它會把你的聲音轉成文字。你的聲音會傳送給 {service}，該公司可能會收取費用。",
+  "It says replies out loud. What Opensky says goes to {service}, which may charge for it.":
+    "它會朗讀回覆。Opensky 朗讀的內容會傳送給 {service}，該公司可能會收取費用。",
+  "Its models can turn your voice into text or say replies. OpenRouter charges for them.":
+    "其模型可以把你的聲音轉成文字，或朗讀回覆。OpenRouter 會收取費用。",
+  "Use Claude": "使用 Claude",
+  "With the plan you have, through Claude Code.":
+    "透過 Claude Code 使用你現有的方案。",
+  "Claude isn’t connected yet": "Claude 尚未連接",
+  "Opensky reaches your plan through Claude Code, a program from Anthropic. Install it with the guide, then try again.":
+    "Opensky 透過 Anthropic 的程式 Claude Code 使用你的方案。請依指南安裝，然後再試一次。",
+  "Not on {computer} yet": "{computer}上還沒有",
+  "Find Claude Code": "尋找 Claude Code",
+  "Made by Anthropic": "由 Anthropic 開發",
+  "Pick a model on your plan": "從你的方案中選擇模型",
+  "Connecting Claude": "正在連接 Claude",
+  "Your sign-in stays in Claude Code. Opensky never sees it.":
+    "登入資訊只保留在 Claude Code 中，Opensky 無法看到。",
+  Found: "已找到",
+  "Claude is ready": "Claude 已就緒",
+  "Connecting to Claude…": "正在連線至 Claude…",
+  "Claude ended the turn during an action.": "Claude 在執行操作時結束了回覆。",
+  "Install Claude Code first, then connect Claude in Settings.":
+    "請先安裝 Claude Code，然後在設定中連接 Claude。",
+  "Sign in to Claude in Opensky Settings.": "請在 Opensky 設定中登入 Claude。",
+  "Your Claude plan doesn’t offer this model. Choose another one in Settings.":
+    "你的 Claude 方案不提供此模型。請在設定中選擇其他模型。",
+  "Claude Code stopped. Try again.": "Claude Code 已停止。請再試一次。",
+  "The quickest. Uses the least of your plan.":
+    "速度最快，使用的方案額度最少。",
+  "Hears Hindi and English in one sentence. 50+ languages.":
+    "能聽懂同一句話中的印地語和英語。支援 50 多種語言。",
+  "English and 10 Indian languages. Many voices.":
+    "英語和 10 種印度語言，聲音豐富。",
+  "English and 10 Indian languages.": "英語和 10 種印度語言。",
+  "Hindi, English and Kannada.": "印地語、英語和坎那達語。",
+  "English and 11 Indian languages.": "英語和 11 種印度語言。",
+  "{service} didn’t accept your key. Check it in Settings → Voice.":
+    "{service} 未接受你的金鑰。請在「設定 → 語音」中檢查。",
+  "{service} needs more credits. Add some there.":
+    "{service} 額度不足。請前往該服務加值。",
+  "{service} rate limit reached. Try again shortly.":
+    "已達到 {service} 速率限制。請稍後再試。",
+  "{service} couldn’t turn speech into text.": "{service} 未能將語音轉成文字。",
+  "{service} took more than {seconds} seconds to turn speech into text.":
+    "{service} 未能在 {seconds} 秒內將語音轉成文字。",
+  "Claude usage limit reached.": "已達到 Claude 使用上限。",
+  "Could not reach Claude. Check your network.":
+    "無法連線至 Claude。請檢查網路。",
+  "Claude couldn’t finish this request. Try again.":
+    "Claude 未能完成此要求。請再試一次。",
+  "{service} can’t say this language. Choose another voice model.":
+    "{service} 無法朗讀這種語言。請選擇其他語音模型。",
 };
 
 const translations = {

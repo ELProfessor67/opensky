@@ -1,8 +1,6 @@
 const ChatCompletions = require("./chat-completions");
 const { WhisperGateway } = require("./vercel");
-const { complete } = require("./complete");
 const { routerModels } = require("./providers");
-const { transcribeAway } = require("./router-speech");
 
 async function catalog(request = fetch) {
   const response = await request("https://openrouter.ai/api/v1/models", {
@@ -45,26 +43,4 @@ class OpenRouterText extends WhisperGateway {
     return quick(this.model);
   }
 }
-// Somebody chose a speech model in Settings. Their voice goes to OpenRouter as
-// a clip, and the AI still only gets the words.
-class OpenRouterSpeech extends OpenRouterText {
-  constructor(...args) {
-    super(...args);
-    this.speech.useRemoteTranscription(
-      (audio, signal) =>
-        transcribeAway(audio, {
-          key: this.key,
-          model: this.speechModel,
-          language: this.language,
-          request: this.request,
-          tr: this.tr,
-          signal,
-        }),
-      this.partial && ((text) => this.partial(text)),
-      (text) => complete(text, this.shortcuts, this.language),
-    );
-  }
-  // Nothing has to start on this computer.
-  async voiceReady() {}
-}
-module.exports = { OpenRouter, OpenRouterText, OpenRouterSpeech, catalog };
+module.exports = { OpenRouter, OpenRouterText, catalog };

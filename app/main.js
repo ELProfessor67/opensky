@@ -78,20 +78,17 @@ const {
 } = require("./local-services");
 const { WhisperServer } = require("./whisper");
 const { Subscription, Server } = require("./codex");
+const claude = require("./claude");
+const { OpenRouter, OpenRouterText, catalog } = require("./openrouter");
+const { speechModels } = require("./router-speech");
+const { opening, speakAway } = require("./router-voice");
 const {
-  OpenRouter,
-  OpenRouterText,
-  OpenRouterSpeech,
-  catalog,
-} = require("./openrouter");
-const { speechModels, transcribeAway } = require("./router-speech");
-const {
-  voiceModels,
-  firstVoice,
-  opening,
-  sayAway,
-  speakAway,
-} = require("./router-voice");
+  hear,
+  say,
+  modelsOf,
+  startVoice,
+  checkVoiceKey,
+} = require("./voice-services");
 const { OpenAI, Google } = require("./openai");
 const { TrustedRouter, trustedRouterModels } = require("./trustedrouter");
 const {
@@ -102,6 +99,8 @@ const {
   readKey,
   saveConfig,
   forgetKey,
+  storeKey,
+  activeVariable,
   codexModels,
   liveModels,
   sharesNames,
@@ -124,7 +123,13 @@ const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure, kind: troubleKind } = require("./trouble");
 const { heardWords } = require("./hear-tool");
 const { wave } = require("./speech");
-const { serviceName, isLive } = require("./ai");
+const {
+  serviceName,
+  isLive,
+  voiceServices,
+  voiceService,
+  voiceServiceName,
+} = require("./ai");
 const { Hotkey, labels } = require("./hotkey");
 const { useConnectorFolder, installConnector } = require("./connector");
 const codex = require("./codex");
@@ -510,6 +515,7 @@ function problem(message) {
     trouble(message, {
       original,
       connection: provider(),
+      speech: voiceServiceName(speechAway()),
       platform: process.platform,
       tr,
     }),
@@ -990,34 +996,48 @@ function change(name, value) {
   if (name === "autoListen" && value && config.voice === false)
     throw Error("Turn on Voice first.");
   if (["spokenModel", "spokenVoice"].includes(name)) {
-    const model = voiceList.find((m) => m.id === next.spokenModel);
-    // Only what OpenRouter offers, and only while it's the AI in use.
+    const model = Object.values(voiceLists)
+      .flat()
+      .find((m) => m.id === next.spokenModel);
+    // Only what a service offers, with a key for it. A live conversation has a
+    // voice of its own.
     if (
-      provider() !== "openrouter" ||
-      (next.spokenModel && !model) ||
+      isLive(provider()) ||
+      (next.spokenModel && (!model || !voiceKey(next.spokenModel))) ||
       (name === "spokenVoice" && !model?.voices.includes(value))
     )
       throw Error("That setting couldn’t be changed.");
     if (name === "spokenModel") forgetSpoken(next);
-    if (name === "spokenModel" && model)
+    if (model) {
+      const spoken =
+        name === "spokenVoice"
+          ? value
+          : startVoice(
+              model,
+              languageCode(config.language) === "auto"
+                ? app.getLocale()
+                : languageCode(config.language),
+            );
       Object.assign(next, {
-        spokenModel: value,
-        spokenVoice: firstVoice(
-          model.voices,
-          languageCode(config.language) === "auto"
-            ? app.getLocale()
-            : languageCode(config.language),
-        ),
+        spokenModel: model.id,
+        spokenVoice: spoken,
         spokenFormat: model.format,
+        // Bakbak’s voices have an id that says nothing, and a language.
+        spokenLabel: model.labels?.[spoken],
+        spokenNative: model.natives?.[spoken],
       });
+    }
   }
   if (name === "routerSpeech") {
-    if (provider() !== "openrouter")
+    if (isLive(provider()) || (value && !voiceKey(value)))
       throw Error("That setting couldn’t be changed.");
-    // Listening as soon as the bar opens was a yes to this computer only.
-    if (value && !speechAway() && next.autoListen) delete next.autoListen;
-    // So was hearing what this computer plays.
-    if (value && !speechAway()) delete next.hearComputer;
+    // Listening as soon as the bar opens was a yes to whoever heard them until
+    // now. So was hearing what this computer plays.
+    const heard = heardBy(next);
+    if (heard && heard !== heardBy(config)) {
+      if (next.autoListen) delete next.autoListen;
+      delete next.hearComputer;
+    }
   }
   if (name === "hearComputer" && !canHearComputer())
     throw Error("That setting couldn’t be changed.");
@@ -1074,18 +1094,19 @@ function settings() {
     locale,
     credentials: credentials(config, providerEnv),
     customBaseUrl: config.customBaseUrl || "",
-    // Who turns speech into text: this computer, the AI itself or a speech
-    // model at OpenRouter.
+    // Who turns speech into text: this computer, the AI itself or a service
+    // they chose for it.
     hears: speechAway() ? "router" : hearsDirectly() ? "ai" : "here",
     routerSpeech: speechAway(),
     // The model that says replies out loud, if somebody chose one.
     spokenModel: spokenAway(),
     spokenVoice: spokenAway() && (config.spokenVoice || ""),
+    spokenLabel: spokenAway() && (config.spokenLabel || ""),
     phones: phoneSettings(),
     // Left out where Opensky can't hear what this computer plays.
     hearComputer: canHearComputer() ? !!config.hearComputer : undefined,
     // What it goes back to without that model.
-    routerHears: config.routerAudio ? "ai" : "here",
+    routerHears: hearsDirectly({ ...config, routerSpeech: "" }) ? "ai" : "here",
     language: languageCode(config.language),
     languages: languageCatalog(),
     preferences: config.preferences || "",
@@ -1121,35 +1142,59 @@ function settings() {
     permissions: permissionState(),
   };
 }
-// The speech model at OpenRouter that gets the voice, if somebody chose one.
-function speechAway() {
-  return provider() === "openrouter" ? config.routerSpeech || "" : "";
+// The speech model that gets the voice, if somebody chose one. A live
+// conversation hears them itself.
+function speechAway(prefs = config) {
+  return isLive(provider()) ? "" : prefs.routerSpeech || "";
 }
 function spokenAway() {
-  return provider() === "openrouter" ? config.spokenModel || "" : "";
+  return isLive(provider()) ? "" : config.spokenModel || "";
 }
 function forgetSpoken(next) {
-  for (const name of ["spokenModel", "spokenVoice", "spokenFormat"])
+  for (const name of [
+    "spokenModel",
+    "spokenVoice",
+    "spokenFormat",
+    "spokenLabel",
+    "spokenNative",
+  ])
     delete next[name];
 }
+const voiceKey = (model) =>
+  readKey(voiceService(model), config, safeStorage, providerEnv);
+// Each service gets its own part only, with its own key.
+const hearAway = (clip, language, signal) =>
+  hear(clip, {
+    model: speechAway(),
+    key: voiceKey(speechAway()),
+    ai: provider(),
+    language,
+    request: fetch,
+    signal,
+    tr: trace,
+  });
 // Only Windows hands out the sound of all apps, and only a connection that
 // answers in text can ask for it. One window only means just that window.
 function canHearComputer() {
   return (
     windows &&
-    provider() === "openrouter" &&
+    ["openrouter", "claude"].includes(provider()) &&
     !hearsDirectly() &&
     !windowOnly.active
   );
 }
-function hearsDirectly() {
+function hearsDirectly(prefs = config) {
   const id = provider();
   return (
     isLive(id) ||
-    (id === "openrouter" && !!config.routerAudio && !config.routerSpeech) ||
-    (id === "chatgpt" && !config.localVoice)
+    (id === "openrouter" && !!prefs.routerAudio && !prefs.routerSpeech) ||
+    (id === "chatgpt" && !prefs.localVoice && !prefs.routerSpeech)
   );
 }
+// Who gets the voice. Nobody, while it stays on this computer.
+const heardBy = (prefs) =>
+  voiceService(speechAway(prefs)) ||
+  (hearsDirectly(prefs) ? "ai " + provider() : "");
 function refreshSettings() {
   if (waylandOnly) return;
   const data = settings();
@@ -1255,6 +1300,18 @@ handle("setup", async (action, value) => {
     return show();
   }
 });
+// Claude Code signs in by itself, in the browser. Opensky only learns whether
+// it worked and which models the plan has.
+let claudeLogin;
+handle("claude", async (signIn) => {
+  claudeLogin?.abort();
+  const { signal } = (claudeLogin = new AbortController());
+  const about = await claude.inspect();
+  if (!about.installed || about.signedIn || signIn !== true) return about;
+  signal.throwIfAborted();
+  await claude.login(AbortSignal.any([signal, AbortSignal.timeout(180000)]));
+  return claude.inspect();
+});
 // ChatGPT's own sign-in program. People who already have one keep it, and
 // Opensky uses its own copy instead if theirs doesn't start or is too old.
 handle("connector", async () => {
@@ -1306,6 +1363,17 @@ handle("shortcut", async (action, value) => {
 // Connect only after the service accepted the key. Until then, the AI that
 // worked before stays in place. Only the latest choice can replace it.
 let connectionRequest = 0;
+const company = (id) => slots[id] || id;
+// Without its key, a service can’t hear or speak any more.
+function forgetVoice(next, slot) {
+  const uses = (model) => model && slots[voiceService(model)] === slot;
+  if (uses(next.routerSpeech)) {
+    delete next.routerSpeech;
+    delete next.autoListen;
+    delete next.hearComputer;
+  }
+  if (uses(next.spokenModel)) forgetSpoken(next);
+}
 handle("connect", async (choice) => {
   const request = ++connectionRequest;
   const { connection, model, key = "", address } = choice || {};
@@ -1335,6 +1403,7 @@ handle("connect", async (choice) => {
   // Setup chooses from the signed-in catalog. A ChatGPT shortcut in
   // Settings can name a model this account doesn't offer.
   const checkModel = same && connection === "chatgpt";
+  const checkClaude = connection === "claude";
   // Setup tests the selection before sending the address. More models in
   // Settings reuses the saved address and has only fetched the catalogue.
   const checkLocal =
@@ -1344,6 +1413,7 @@ handle("connect", async (choice) => {
     model !== config.models?.custom;
   if (
     checkModel ||
+    checkClaude ||
     checkLocal ||
     (slots[connection] && connection !== "custom" && (key || !same))
   ) {
@@ -1356,6 +1426,11 @@ handle("connect", async (choice) => {
               ? "This model needs a newer ChatGPT connector. Press Switch, then ChatGPT, and Opensky adds it."
               : "Select an available ChatGPT vision model in Settings.",
           );
+      } else if (checkClaude) {
+        const { installed, signedIn, models } = await claude.inspect();
+        if (!installed) throw Error(claude.missing);
+        if (!signedIn) throw Error(claude.signedOut);
+        if (!models.includes(model)) throw Error(claude.wrongModel);
       } else if (checkLocal) {
         const { models } = await inspectServer(
           next.customBaseUrl,
@@ -1377,12 +1452,10 @@ handle("connect", async (choice) => {
   // A new AI never inherits permission to be sent sound as soon as the
   // bar opens. A “no” to listening stays a no.
   if (!same && next.autoListen) delete next.autoListen;
-  // Going to a live conversation and back stays with OpenRouter.
-  if (slots[connection] !== slots.openrouter) {
-    delete next.routerSpeech;
-    delete next.hearComputer;
-    forgetSpoken(next);
-  }
+  // The words of a video went to the earlier AI. Whoever hears and speaks stays
+  // as they chose, because that company doesn’t change. Going to a live
+  // conversation and back stays with one key.
+  if (company(connection) !== company(provider())) delete next.hearComputer;
   // Speech stays here whenever Opensky brings its own speech server.
   next.routerAudio =
     connection === "openrouter" &&
@@ -1412,11 +1485,8 @@ handle("forgetKey", () => {
   connectionRequest++;
   const next = forgetKey(config, slot);
   if (next.autoListen) delete next.autoListen;
-  if (slot === slots.openrouter) {
-    delete next.routerSpeech;
-    delete next.hearComputer;
-    forgetSpoken(next);
-  }
+  delete next.hearComputer;
+  forgetVoice(next, slot);
   write(next);
   stop();
   refreshSettings();
@@ -1439,8 +1509,45 @@ function readSavedServerKey(address) {
 }
 let routerList;
 handle("speechModels", () => speechModels());
-let voiceList = [];
-handle("voiceModels", async () => (voiceList = await voiceModels()));
+// The voice models of each service, once Settings asked for them.
+const voiceLists = {};
+const inWords = (error) => {
+  throw error.text ? Error(tr(error.text, error.values)) : error;
+};
+handle("voiceModels", async (service = "openrouter") => {
+  if (!voiceServices.some((s) => s.id === service))
+    throw Error("Unknown connection.");
+  const key = readKey(service, config, safeStorage, providerEnv);
+  const list = await modelsOf(service, key).catch(inWords);
+  return (voiceLists[service] = list);
+});
+// Adds or removes the key of a service that hears or speaks. It never makes
+// that company the AI. Only the bar’s own Settings can do it.
+setupHandler("voiceKey", async (event, service, value) => {
+  if (
+    !fromBar(event) ||
+    !voiceServices.some((s) => s.id === service) ||
+    typeof value !== "string"
+  )
+    throw Error("Unknown window.");
+  const key = value.trim();
+  if (key) {
+    await checkVoiceKey(service, key).catch(inWords);
+    const replaces = activeVariable(service, config, providerEnv);
+    write(storeKey(service, config, key, safeStorage, replaces));
+  } else {
+    // The AI needs this one.
+    if (company(service) === company(provider()))
+      throw Error("That setting couldn’t be changed.");
+    const next = forgetKey(config, slots[service]);
+    forgetVoice(next, slots[service]);
+    write(next);
+  }
+  delete voiceLists[service];
+  stop();
+  refreshSettings();
+  return settings();
+});
 // Settings plays the chosen voice. The same button ends it.
 handle("hearVoice", async (on) => {
   hush();
@@ -1461,6 +1568,10 @@ handle("models", async () => {
     deepseek: async () =>
       deepseekModels(readKey("deepseek", config, safeStorage, providerEnv)),
     chatgpt: () => account(false),
+    claude: async () =>
+      (await claude.inspect()).models
+        .filter((id) => id.startsWith("claude-"))
+        .map((id) => ({ id })),
     ollama: async () =>
       (await discover("ollama", fetch, false)).models.map((id) => ({ id })),
     custom: async () =>
@@ -2171,11 +2282,13 @@ function hush() {
 function spokenEnd() {
   if (!busy && !voice && !numbers.active) globalShortcut.unregister("Escape");
 }
-const spokenOptions = (key, language, signal) => ({
-  key,
+const spokenOptions = (language, signal) => ({
+  key: voiceKey(spokenAway()),
+  ai: provider(),
   model: spokenAway(),
   voice: config.spokenVoice,
   format: config.spokenFormat,
+  native: config.spokenNative,
   language,
   signal,
 });
@@ -2184,14 +2297,10 @@ const spokenOptions = (key, language, signal) => ({
 function prepareVoice(text) {
   if (early || speech || !spokenAway()) return;
   const first = opening(text);
-  const key = first && apiKey();
-  if (!key) return;
+  if (!first) return;
   const controller = new AbortController();
   early = { text: first, controller };
-  early.sound = sayAway(
-    first,
-    spokenOptions(key, config.language, controller.signal),
-  );
+  early.sound = say(first, spokenOptions(config.language, controller.signal));
   early.sound.catch(() => {});
 }
 // Returns what went wrong, or nothing if it was said or stopped.
@@ -2206,17 +2315,16 @@ async function speak(text, language = config.language) {
   const { signal } = mine.controller;
   let problem;
   try {
-    const key = apiKey();
-    if (!key) throw Error("Check your OpenRouter API key.");
     await speakAway(text, {
-      ...spokenOptions(key, language, signal),
+      ...spokenOptions(language, signal),
+      say,
       ready,
       play: (sound) => playSound(mine, sound, signal),
     });
     // The room holds on to the last word for a moment.
     if (voice) await delay(300);
   } catch (error) {
-    problem = error.message;
+    problem = error.text ? tr(error.text, error.values) : error.message;
   }
   if (speech !== mine) return;
   // After a failure, nothing more is asked for.
@@ -2267,13 +2375,17 @@ async function hearComputer(seconds, signal) {
     finish(
       {
         title,
-        text: speechAway()
-          ? tr(
-              "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to OpenRouter.",
-            )
-          : tr(
-              "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. Only the words go to OpenRouter.",
-            ),
+        text: tr(
+          !speechAway()
+            ? "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. Only the words go to {ai}."
+            : voiceServiceName(speechAway()) === serviceName(provider())
+              ? "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to {ai}."
+              : "Turn it on to ask about a video or a call. Opensky listens only when you ask, for up to 30 seconds. The sound goes to {service} and the words go to {ai}.",
+          {
+            service: voiceServiceName(speechAway()),
+            ai: serviceName(provider()),
+          },
+        ),
         left: { label: tr("Not now"), act: "dismiss" },
         right: { label: tr("Turn on"), act: "sound:on" },
       },
@@ -2312,19 +2424,13 @@ async function hearComputer(seconds, signal) {
     const clip = wave(Buffer.from(sound), 16000);
     // A video can be in any language, whatever the person speaks.
     const text = speechAway()
-      ? await transcribeAway(clip, {
-          key: apiKey(),
-          model: speechAway(),
-          language: "auto",
-          request: fetch,
-          signal,
-          tr,
-        })
+      ? await hearAway(clip, "auto", signal)
       : await transcribe(clip, fetch, signal, "auto", tr);
     return heardWords(text);
   } catch (error) {
     // That page is about the person's own voice.
-    throw troubleKind(error.message) === "unheard"
+    throw troubleKind(originals.get(error.message) ?? error.message) ===
+      "unheard"
       ? Error("Opensky couldn’t hear this computer.")
       : error;
   } finally {
@@ -3643,6 +3749,7 @@ function connect() {
     throw Error("Check your " + serviceName(mode) + " API key.");
   const Client = {
     chatgpt: Subscription,
+    claude: claude.Claude,
     openai: OpenAI,
     google: Google,
     api: Live,
@@ -3652,11 +3759,7 @@ function connect() {
     ollama: LocalVision,
     studio: LocalVision,
     minicpm: MiniCPM,
-    openrouter: speechAway()
-      ? OpenRouterSpeech
-      : config.routerAudio
-        ? OpenRouter
-        : OpenRouterText,
+    openrouter: hearsDirectly() ? OpenRouter : OpenRouterText,
     trustedrouter: TrustedRouter,
     vercel: Vercel,
     deepseek: DeepSeek,
@@ -3737,7 +3840,10 @@ function connect() {
       refreshSettings();
     },
     audioEnabled: !!config.routerAudio,
-    speechModel: speechAway(),
+    ...(speechAway() && {
+      hearAway: (clip, signal) =>
+        hearAway(clip, languageCode(config.language), signal),
+    }),
     localVoice: mode === "chatgpt" && !!config.localVoice,
     language: languageCode(config.language),
     preferences: [
@@ -3943,6 +4049,8 @@ const links = {
     "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&title=AI+Gateway+API+Keys",
   deepseek: "https://platform.deepseek.com/api_keys",
   trustedrouter: "https://trustedrouter.com/console/api-keys",
+  // Anthropic’s own page about installing Claude Code.
+  claude: "https://code.claude.com/docs/en/setup",
   voiceGuide:
     "https://github.com/saadkamal/opensky/blob/main/docs/local.md#add-voice-with-whisper",
 };
@@ -4099,7 +4207,13 @@ ipcMain.on("warm", () => {
   if (lesson || waylandOnly) return;
   // Stop ended the reader that tells where keys go. Starting it reads nothing.
   guard.access.warm?.();
-  if (!configured() || provider() !== "chatgpt" || live || busy || voice)
+  if (
+    !configured() ||
+    !["chatgpt", "claude"].includes(provider()) ||
+    live ||
+    busy ||
+    voice
+  )
     return;
   try {
     const candidate = connect();
@@ -4687,6 +4801,7 @@ function cleanup() {
   live = null;
   auth?.close();
   auth = null;
+  claudeLogin?.abort();
   whisper?.close();
   onDevice?.close();
   setup?.close();

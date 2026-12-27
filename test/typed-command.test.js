@@ -128,7 +128,6 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
   if (options.key)
     stub("../app/openrouter", {
       OpenRouterText: Client,
-      OpenRouterSpeech: Client,
     });
   stub("../app/minicpm", Client);
   const main = require.resolve("../app/main");

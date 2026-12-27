@@ -168,7 +168,7 @@ The order matters. Voice comes before the AI, because hearing it work is the mom
 | Welcome | Shows three sample requests. Nothing is asked for, installed or sent |
 | Microphone | One button. A Mac asks for permission, Windows doesn’t |
 | Try your voice | You say “Scroll down” and a list scrolls |
-| Your AI | [Four ways in](#your-ai), or **Decide later** |
+| Your AI | [Five ways in](#your-ai), or **Decide later** |
 | Permissions | [On a Mac and on Linux](#permissions). Windows doesn’t need this step |
 | Shortcut | You learn it by pressing it. If all the usual shortcuts are taken, this step and the Ready screen tell you where to open Opensky. Use the menu bar on a Mac or the tray on Windows and Linux |
 | Practice | “Turn on dark mode”, “How do I make text bigger?” and “Put my screenshots in a folder”. They teach that Opensky can do things, show you things and ask first |
@@ -224,11 +224,12 @@ The order matters. Voice comes before the AI, because hearing it work is the mom
 
 ## Your AI
 
-Opensky doesn’t have an AI of its own. You choose one, and you can change it whenever you like. There are four ways in, and each one ends with a model already picked.
+Opensky doesn’t have an AI of its own. You choose one, and you can change it whenever you like. There are five ways in, and each one ends with a model already picked.
 
 | Way in | What it means | What it costs |
 | --- | --- | --- |
 | **Use ChatGPT** | Sign in with the account you have. Best for most people | Counts toward your plan |
+| **Use Claude** | Sign in to Claude Code, a program from Anthropic, with the plan you have. You install it yourself | Counts toward your plan |
 | **Keep it on this Mac** or **this PC** | A model called Qwen3-VL 2B runs on your computer. Nothing you say or show leaves it. Mac and Windows | Free, after one 1.9 GB download. Needs about 8 GB of memory and 3 GB of space |
 | **Use an API key** | Paste a key. Opensky recognizes whose it is | You pay that company |
 | **Connect your own server** | Ollama, MonstarX Studio, LM Studio, vLLM, Azure OpenAI or anything else that speaks the OpenAI API | Up to you |
@@ -248,7 +249,7 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 
 **What the private AI does with a request.** It first decides from your words alone whether you want an answer or want something done. Then it either explains what it sees, or acts step by step. It’s a small model. It finds single buttons well and often loses its way in longer tasks. [The results](docs/desktop-benchmarks.md#the-private-ai-on-this-computer) show how often.
 
-**Follow-up questions.** With an API key, ChatGPT or your own server, Opensky remembers the conversation while the connection is open. With a key or your own server, that’s the last four questions and answers. A request you interrupt counts too, so “No, make it green” still makes sense. If you ask in English about something it just said, it can answer from memory without another picture of your screen.
+**Follow-up questions.** With an API key, ChatGPT, Claude or your own server, Opensky remembers the conversation while the connection is open. With a key or your own server, that’s the last four questions and answers. A request you interrupt counts too, so “No, make it green” still makes sense. If you ask in English about something it just said, it can answer from memory without another picture of your screen.
 
 **From before 0.9.** If someone connected Ollama, MonstarX Studio or MiniCPM Live in 0.8, it keeps working. New connections to Ollama and Studio go through **Connect your own server**. MiniCPM Live can’t be chosen any more.
 
@@ -270,14 +271,19 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 | **AI-12** | A slow or busy internet connection can still download the private model and reach the online services. Opensky gives each address of a server up to a second to answer before it tries the next one. |
 | **AI-13** | If the private AI needs more than 30 seconds for a picture of your screen, it gets smaller ones until you restart Opensky. That takes less than half the time, but small print is harder for it to read. |
 | **AI-14** | Downloads and online services use the proxy that’s set on your computer, as your browser does. That includes programs such as V2Ray in “system proxy” mode. Opensky notices when you turn them on or off. A server on this computer is always reached directly, and so is one on your network without a secure connection. |
+| **AI-15** | Claude signs in through Anthropic’s own program, Claude Code. Opensky never sees, copies or saves that sign-in, and never installs or changes Claude Code. It starts it without its file and command tools, your settings, plugins, servers, slash commands or a saved conversation, so the AI only has Opensky’s tools. A key or address for Claude in your environment isn’t passed on, and Claude Code signed in any way other than a Claude plan is refused before anything is sent. So a request can’t turn into API charges. |
 
 ### Screens
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="design/screens/ai.jpg" width="280" alt="Four ways"><br>Four ways<br><code>ai</code></td>
+<td align="center" width="33%"><img src="design/screens/ai.jpg" width="280" alt="Five ways"><br>Five ways<br><code>ai</code></td>
 <td align="center" width="33%"><img src="design/screens/chatgpt.jpg" width="280" alt="ChatGPT: sign in"><br>ChatGPT: sign in<br><code>chatgpt</code></td>
 <td align="center" width="33%"><img src="design/screens/chatgpt-done.jpg" width="280" alt="ChatGPT: ready"><br>ChatGPT: ready<br><code>chatgpt-done</code></td>
+<td align="center" width="33%"><img src="design/screens/claude.jpg" width="280" alt="Claude: ready"><br>Claude: ready<br><code>claude</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/claude-missing.jpg" width="280" alt="Claude Code isn’t here"><br>Claude Code isn’t here<br><code>claude-missing</code></td>
 </tr>
 <tr>
 <td align="center" width="33%"><img src="design/screens/local.jpg" width="280" alt="On this computer"><br>On this computer<br><code>local</code></td>
@@ -431,15 +437,17 @@ On Linux, setup checks for Whisper on this computer. It checks again when you re
 
 | Who hears you | When |
 | --- | --- |
-| Only your computer | The normal way on a Mac and on Windows, with ChatGPT, any key or your own server |
-| OpenRouter and the company that runs the speech model | Only with an OpenRouter key, after you pick a model in **Settings → Voice → Speech to text** |
-| The AI | In a live conversation. Also with ChatGPT when **Turn speech into text on this computer** is off, or with OpenRouter on Linux when the model understands speech |
+| Only your computer | The normal way on a Mac and on Windows, with ChatGPT, Claude, any key or your own server |
+| Deepgram, or OpenRouter and the company that runs the speech model | With any AI outside a live conversation, after you pick a model in **Settings → Voice → Speech to text** and add that service’s key |
+| The AI | In a live conversation. Also with ChatGPT when you pick **Heard by ChatGPT** under **Speech to text**, or with OpenRouter on Linux when the model understands speech |
 
-**Choosing a speech model.** With an OpenRouter key, **Speech to text** lists OpenRouter’s speech models. It uses the same key as your AI, and OpenRouter charges for it. Opensky sends what you said after half a second of quiet, so the words are usually there when your 1.2 seconds are over. A whole built-in command runs as soon as its words arrive. If you go on talking, it sends the request again, up to three times in all, and only the last one counts. If you chose a language that isn’t Chinese, Japanese or Korean, a clip that comes back mostly in those scripts counts as noise. While a task is running, it also sends the beginning of a sound, to find out sooner whether you said something. Your AI still only gets the words. Spoken answers to Opensky’s own questions stay with Whisper on this computer. Switching to another company’s AI or removing the key ends the choice.
+**Mixing services.** The AI, the speech model and the voice can come from three companies, such as Claude, Deepgram and Sarvam. Each has its own key and its own bill. Live conversations hear and speak by themselves.
 
-**Spoken replies.** With an OpenRouter key and no live conversation, Opensky can say its answers, tell you when a task is finished and ask when it can’t tell what you mean. Pick a voice model in **Settings → Voice → Spoken replies**. The ones that count the most languages come first. The count comes from OpenRouter’s description, so listen before you rely on a language. ElevenLabs models with a choice of languages are told the one from Settings. Other models find it in the text or the voice. If the AI has written its first sentences, their sound is fetched while it finishes, but nothing plays before the answer is complete. **Hear this voice** plays a short sentence. If you were talking before, Opensky listens again once it’s done. Built-in commands such as “scroll down” aren’t spoken. A long answer is spoken for up to 1,200 letters, and all of it stays in the bar.
+**Choosing a speech model.** **Speech to text** offers this computer, Deepgram Nova-3 and, with an OpenRouter key, OpenRouter’s speech models. The first time you pick a service, it asks for its key. The service charges for it. On **Automatic**, Nova-3 listens for several languages at once, including Hindi and English in one sentence. Opensky asks Deepgram not to use your voice to improve its models. Opensky sends what you said after half a second of quiet, so the words are usually there when your 1.2 seconds are over. A whole built-in command runs as soon as its words arrive. If you go on talking, it sends the request again, up to three times in all, and only the last one counts. If you chose a language that isn’t Chinese, Japanese or Korean, a clip that comes back mostly in those scripts counts as noise. While a task is running, it also sends the beginning of a sound, to find out sooner whether you said something. Your AI still only gets the words. Spoken answers to Opensky’s own questions stay with Whisper on this computer. The choice stays when you switch to another AI. Removing the service’s key ends it.
 
-**Hearing a video or a call.** On Windows with an OpenRouter key and no live conversation, you can ask about what this computer plays, such as “What are they saying in this video?” If **Settings → Voice → Hear what this computer plays** is off, Opensky says that it can’t hear it and offers **Turn on**. Then it listens from that moment, so it can’t say what was played before. It hears every app at once, also the other people in a call, so tell them if you use it there. The sound becomes text where your speech does: at OpenRouter if you picked a speech model, otherwise on this computer. The AI at OpenRouter gets the words. It finds the language by itself. Music without words can’t be described. The choice ends when you connect another company’s AI or remove the key, and when you pick a speech model at OpenRouter for the first time, because the sound then goes somewhere new. With **One window only**, it isn’t available.
+**Spoken replies.** With any AI outside a live conversation, Opensky can say its answers, tell you when a task is finished and ask when it can’t tell what you mean. Pick a voice model in **Settings → Voice → Spoken replies**. Sarvam and Bakbak specialize in Indian languages and need a key of their own. OpenRouter’s models need an OpenRouter key, and the ones that count the most languages come first. The count comes from OpenRouter’s description, so listen before you rely on a language. ElevenLabs models with a choice of languages are told the one from Settings. Sarvam and Bakbak are told the language of the letters in the reply. If a voice can’t say that language, Opensky says so and the words stay in the bar. Other models find it in the text or the voice. If the AI has written its first sentences, their sound is fetched while it finishes, but nothing plays before the answer is complete. **Hear this voice** plays a short sentence. If you were talking before, Opensky listens again once it’s done. Built-in commands such as “scroll down” aren’t spoken. A long answer is spoken for up to 1,200 letters, and all of it stays in the bar.
+
+**Hearing a video or a call.** On Windows with Claude or an OpenRouter key and no live conversation, you can ask about what this computer plays, such as “What are they saying in this video?” If **Settings → Voice → Hear what this computer plays** is off, Opensky says that it can’t hear it and offers **Turn on**. Then it listens from that moment, so it can’t say what was played before. It hears every app at once, also the other people in a call, so tell them if you use it there. The sound becomes text where your speech does: at Deepgram or OpenRouter if you picked a speech model there, otherwise on this computer. The AI gets the words. It finds the language by itself. Music without words can’t be described. The choice ends when you connect another company’s AI or remove the key, and when you pick a speech model at another company, because the sound then goes somewhere new. With **One window only**, it isn’t available.
 
 **Why it feels quick.** Opensky starts turning your words into text during the short pause at the end of your sentence. If you keep talking, it throws that away and waits. A built-in command such as “Scroll down” can run in [about a quarter of a second](docs/fast-voice.md).
 
@@ -462,9 +470,9 @@ When detecting the start of a local request, Opensky limits how much a short noi
 | Rule | What must stay true |
 | --- | --- |
 | **VOICE-1** | **Settings → Voice** always says who hears you. If it isn’t only your computer, Opensky names the company. |
-| **VOICE-2** | If speech is turned into text here and that fails, voice stops. Your sound is never sent to an AI instead. The same goes for a speech model you picked at OpenRouter: Opensky says so and offers this computer, but never switches by itself or sends the clip again. An expired transcript or model reply can’t start an action, even if it arrives after the deadline. |
+| **VOICE-2** | If speech is turned into text here and that fails, voice stops. Your sound is never sent to an AI instead. The same goes for a speech model you picked at Deepgram or OpenRouter: Opensky says so and offers this computer, but never switches by itself or sends the clip again. An expired transcript or model reply can’t start an action, even if it arrives after the deadline. |
 | **VOICE-3** | Opening the bar starts listening. Hiding it, opening Settings or opening setup stops listening and sharing the screen. You can turn the first part off. |
-| **VOICE-4** | When an AI hears you directly, or a speech model at OpenRouter does, opening the bar doesn’t start listening, unless you turned that on yourself. |
+| **VOICE-4** | When an AI hears you directly, or a speech model at another company does, opening the bar doesn’t start listening, unless you turned that on yourself. |
 | **VOICE-5** | Opening at login never turns on the microphone. |
 | **VOICE-6** | Opensky never saves your voice. |
 | **VOICE-7** | If it didn’t catch what you said, it lets you try again. It doesn’t guess. A short noise without words isn’t a request, so nothing is said about it. An AI gets the words as they were recognized, and is told that one of them can be misheard. |
@@ -476,12 +484,13 @@ When detecting the start of a local request, Opensky limits how much a short noi
 | **VOICE-13** | When speech is turned into text on your computer, only recognized words interrupt a request that’s under way. No new step starts until it’s clear whether a sound was speech. A sound that’s only half read isn’t clear yet. If a noise goes on without words, the work goes on too. If that can’t be found out, the request stops and the bar says why. **Stop** and Esc never wait for that. |
 | **VOICE-14** | On **Automatic**, you can change languages from one request to the next. The languages your computer is set to only decide when it isn’t clear which one you spoke. A language chosen in Settings is always the one that’s used. |
 | **VOICE-15** | One spoken request can last up to 2 minutes. If you’re still talking then, Opensky sends what it has. The rest isn’t used until you pause, so it can’t cancel your request. **Stop** and Esc always work. |
-| **VOICE-16** | Nothing is sent to a speech model at OpenRouter until somebody picks one. The page names OpenRouter, the company that runs the model if there’s only one, and that it costs money. |
-| **VOICE-17** | Replies are only spoken after somebody picks a voice model at OpenRouter. The words are always in the bar too, and a failure says so there. **Stop**, Esc, the shortcut, typing in the bar and a new request end the voice at once. |
+| **VOICE-16** | Nothing is sent to a speech model at Deepgram or OpenRouter until somebody picks one. The page names the service, for OpenRouter also the company that runs the model if there’s only one, and says that it costs money. |
+| **VOICE-17** | Replies are only spoken after somebody picks a voice model at Sarvam, Bakbak or OpenRouter. The words are always in the bar too, and a failure says so there. **Stop**, Esc, the shortcut, typing in the bar and a new request end the voice at once. |
 | **VOICE-18** | While Opensky speaks, nothing the microphone picks up is used. Questions that need **Allow**, and problems, are never spoken, so its own voice can’t approve anything. |
 | **VOICE-19** | The microphone is for your voice. Opensky asks the system to take out what any app on this computer plays, and tells the AI that it can’t hear that sound unless you allow VOICE-20. Not every microphone and system can do this fully, so headphones still help in a loud room. |
-| **VOICE-20** | Opensky hears what this computer plays only on Windows with an OpenRouter key and no live conversation, only while **Hear what this computer plays** is on, and only when the AI asks for it to answer you. It’s off at first, and only a click turns it on. Each time lasts up to 30 seconds, at most twice per request. The bar says so the whole time, and Stop ends it at once. Nothing from before is kept, and the sound is never saved. |
+| **VOICE-20** | Opensky hears what this computer plays only on Windows with Claude or an OpenRouter key and no live conversation, only while **Hear what this computer plays** is on, and only when the AI asks for it to answer you. It’s off at first, and only a click turns it on. Each time lasts up to 30 seconds, at most twice per request. The bar says so the whole time, and Stop ends it at once. Nothing from before is kept, and the sound is never saved. |
 | **VOICE-21** | The AI gets those words marked as something the computer played, not as your request. While Opensky hears the computer, nothing from the microphone is used. If nothing plays, nothing is sent and the bar says so. |
+| **VOICE-22** | A voice service’s key is checked with that service before it’s saved, without any voice or words of yours. It’s only ever sent to that service. Removing it turns off what used it. A voice service is never used as your AI. |
 
 ### Screens
 
@@ -508,6 +517,12 @@ When detecting the start of a local request, Opensky limits how much a short noi
 </tr>
 <tr>
 <td align="center" width="33%"><img src="design/screens/settings-speak-off.jpg" width="280" alt="Voice models didn’t load"><br>Voice models didn’t load<br><code>settings-speak-off</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-speak-service.jpg" width="280" alt="Spoken replies by Sarvam"><br>Spoken replies by Sarvam<br><code>settings-speak-service</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-speech-service.jpg" width="280" alt="Speech to text by Deepgram"><br>Speech to text by Deepgram<br><code>settings-speech-service</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-voice-mixed.jpg" width="280" alt="Voice with three companies"><br>Voice with three companies<br><code>settings-voice-mixed</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-key.jpg" width="280" alt="A key for a voice service"><br>A key for a voice service<br><code>settings-key</code></td>
 </tr>
 <tr>
 <td align="center" width="33%"><img src="design/screens/settings-language.jpg" width="280" alt="Language"><br>Language<br><code>settings-language</code></td>
@@ -515,7 +530,7 @@ When detecting the start of a local request, Opensky limits how much a short noi
 </tr>
 </table>
 
-**Code and tests.** [audio.js](app/audio.js) reads the microphone, [speech.js](app/speech.js) notices where a sentence starts and ends, and [whisper.js](app/whisper.js) runs the speech program. [local-services.js](app/local-services.js) talks to it. [router-speech.js](app/router-speech.js) talks to OpenRouter’s speech models. [router-voice.js](app/router-voice.js) gets the spoken replies and [speaker.js](app/speaker.js) plays them. [computer-sound.js](app/computer-sound.js) hears what this computer plays, and [hear-tool.js](app/hear-tool.js) is what the AI can ask for. Tests: [computer sound](test/computer-sound.test.js), [spoken replies](test/router-voice.test.js), [OpenRouter speech](test/router-speech.test.js), [whisper](test/whisper.test.js), [early transcription](test/early-transcription.test.js), [local services](test/local-services.test.js). [check-voice.js](scripts/check-voice.js) measures how well it hears spoken requests in a quiet and a noisy room.
+**Code and tests.** [audio.js](app/audio.js) reads the microphone, [speech.js](app/speech.js) notices where a sentence starts and ends, and [whisper.js](app/whisper.js) runs the speech program. [local-services.js](app/local-services.js) talks to it. [router-speech.js](app/router-speech.js) talks to OpenRouter’s speech models. [voice-services.js](app/voice-services.js) picks the service that hears or speaks and talks to Deepgram, Sarvam and Bakbak. [router-voice.js](app/router-voice.js) gets the spoken replies and [speaker.js](app/speaker.js) plays them. [computer-sound.js](app/computer-sound.js) hears what this computer plays, and [hear-tool.js](app/hear-tool.js) is what the AI can ask for. Tests: [computer sound](test/computer-sound.test.js), [spoken replies](test/router-voice.test.js), [OpenRouter speech](test/router-speech.test.js), [voice services](test/voice-services.test.js), [whisper](test/whisper.test.js), [early transcription](test/early-transcription.test.js), [local services](test/local-services.test.js). [check-voice.js](scripts/check-voice.js) measures how well it hears spoken requests in a quiet and a noisy room.
 
 ## Your phone
 
@@ -1244,10 +1259,13 @@ There are four different things here, and it helps to keep them apart.
 | Separate browser window | The site you opened | HTTPS requests and what you enter on that site. A later screen share can show this window. |
 | The private AI on this computer | Nobody | |
 | ChatGPT | OpenAI | Your words and pictures of your screen. Your voice only if local transcription is off and the model accepts audio |
+| Claude | Anthropic, through Claude Code | Your words, the conversation while it’s connected and pictures of your screen. Never your voice |
 | An API key | That company, and for OpenRouter, Vercel and TrustedRouter also the company behind the model | Your words, the recent conversation and pictures of your screen |
 | A speech model at OpenRouter | OpenRouter and the company that runs the model | A sound clip of each spoken request, and the language you chose |
-| **Hear what this computer plays** | OpenRouter and the company behind the AI. With a speech model at OpenRouter, also the company that runs it | The words of up to 30 seconds of sound when you ask about it. With a speech model at OpenRouter, also the sound |
+| Deepgram as speech model | Deepgram | A sound clip of each spoken request, and the language you chose |
+| **Hear what this computer plays** | Your AI’s company, and for OpenRouter also the company behind the model. With a speech model at Deepgram or OpenRouter, also that service and the company that runs it | The words of up to 30 seconds of sound when you ask about it. The service of the speech model gets the sound |
 | A voice model at OpenRouter | OpenRouter and the company that runs the model | The replies it says out loud, and the voice you chose |
+| A voice model at Sarvam or Bakbak | That company | The replies it says out loud, their language and the voice you chose |
 | A live conversation | That company, and for OpenRouter also Google | Your voice and your screen, until you stop |
 | [Your phone](#your-phone) | Your phone | Opensky’s voice, what the bar says, questions, and your screen while you watch it |
 | | Cloudflare, or your own TURN server, if you set one up and no direct way works | The encrypted sound and picture, which it can’t open, and your IP address |
@@ -1363,6 +1381,7 @@ flowchart LR
 | Your phone | Everything in [app/phone](app/phone), [phone-link.js](app/phone-link.js). The Android app is in [android](android) |
 | Choosing an AI | [ai.js](app/ai.js), [providers.js](app/providers.js), [connections.js](app/connections.js), [connector.js](app/connector.js), [on-device.js](app/on-device.js), [download.js](app/download.js), [certificates.js](app/certificates.js), [proxy.js](app/proxy.js), [gateway-url.js](app/gateway-url.js) |
 | ChatGPT | [codex.js](app/codex.js) |
+| Claude | [claude.js](app/claude.js) |
 | API keys and your own server | [chat-completions.js](app/chat-completions.js) and [chat-stream.js](app/chat-stream.js) are shared. Then [openai.js](app/openai.js), also for Google without live, [openrouter.js](app/openrouter.js), [vercel.js](app/vercel.js), also for your own server, [deepseek.js](app/deepseek.js), [trustedrouter.js](app/trustedrouter.js) |
 | Live conversations | [gemini.js](app/gemini.js), [gemini-wire.js](app/gemini-wire.js), [realtime.js](app/realtime.js), [minicpm.js](app/minicpm.js) |
 | Private AI, Ollama and Studio | [local-vision.js](app/local-vision.js) |

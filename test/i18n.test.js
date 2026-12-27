@@ -165,6 +165,22 @@ test("everything the app says is translated, and nothing else is kept", () => {
     );
   }
 });
+test("what a speech service or Claude can answer is translated", () => {
+  const { tables } = require("../app/i18n");
+  const { tree, walk } = require("./fixtures/ui-strings");
+  const said = new Set();
+  for (const file of ["voice-services.js", "claude.js"])
+    walk(tree(file), (node) => {
+      const { value } = node;
+      if (node.type === "StringLiteral" && /^[A-Z{].* .*[.…]$/.test(value))
+        said.add(value);
+    });
+  assert.ok(said.size > 15);
+  for (const [locale, table] of Object.entries(tables))
+    for (const text of said)
+      if (!/Nothing ran|Only use the tools|Missing screen image/.test(text))
+        assert.ok(Object.hasOwn(table, text), locale + ": " + text);
+});
 test("translations keep the same gaps to fill in", () => {
   const { tables } = require("../app/i18n");
   const gaps = (text) => (text.match(/\{\w+\}/g) || []).sort();
@@ -174,7 +190,12 @@ test("translations keep the same gaps to fill in", () => {
 });
 test("data that is shown later is translated too", () => {
   const { tables } = require("../app/i18n");
-  const { services, chatModels } = require("../app/ai");
+  const {
+    services,
+    chatModels,
+    claudeModels,
+    voiceServices,
+  } = require("../app/ai");
   const { trouble } = require("../app/trouble");
   const { examples } = require("../app/examples");
   const { permissions } = require("../app/permissions");
@@ -185,9 +206,15 @@ test("data that is shown later is translated too", () => {
     gnome.detail,
     gnome.screenDetail,
     other.detail,
-    ...[...services.flatMap((s) => s.models), ...chatModels].map(
-      (m) => m.detail,
-    ),
+    ...[
+      ...services.flatMap((s) => s.models),
+      ...chatModels,
+      ...claudeModels,
+      ...voiceServices.flatMap((s) => [
+        ...(s.hears || []),
+        ...(s.speaks || []),
+      ]),
+    ].map((m) => m.detail),
     ...examples.flatMap(([title, text]) => [title, text]),
   ];
   const messages = [];
@@ -204,8 +231,18 @@ test("data that is shown later is translated too", () => {
     "Invalid region",
     "Unsupported app",
     "Missing screen image.",
+    "Sign in to Claude in Opensky Settings.",
+    "Your Claude plan doesn’t offer this model. Choose another one in Settings.",
+    "{service} didn’t accept your key. Check it in Settings → Voice.",
+    "{service} couldn’t turn speech into text.",
   ])
-    for (const connection of ["chatgpt", "openai", "custom", "ollama"])
+    for (const connection of [
+      "chatgpt",
+      "claude",
+      "openai",
+      "custom",
+      "ollama",
+    ])
       trouble((messages.push(message), message), {
         connection,
         platform: "darwin",

@@ -1,7 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { setImmediate: tick } = require("node:timers/promises");
-const { OpenRouterSpeech } = require("../app/openrouter");
+const { OpenRouterText } = require("../app/openrouter");
+const { hear } = require("../app/voice-services");
 const { speechModels, transcribeAway } = require("../app/router-speech");
 const { setOption } = require("../app/options");
 const { trouble } = require("../app/trouble");
@@ -24,11 +25,24 @@ function setup(answer, { working = () => false } = {}) {
     actions = [],
     errors = [],
     done = [];
-  const client = new OpenRouterSpeech(
+  const request = async (address, options) => {
+    requests.push({ address, options });
+    return answer(requests.length, options);
+  };
+  const client = new OpenRouterText(
     "sk-or-sample",
     {
       model: "openai/gpt-6.1-terra",
-      speechModel: "openai/whisper-1",
+      // As the main process passes it, with the model from Settings.
+      hearAway: (audio, signal) =>
+        hear(audio, {
+          model: "openai/whisper-1",
+          key: "sk-or-sample",
+          ai: "openrouter",
+          language: "en",
+          request,
+          signal,
+        }),
       language: "en",
       partial() {},
       working,
@@ -41,10 +55,7 @@ function setup(answer, { working = () => false } = {}) {
       frame: assert.fail,
       act: async (steps) => void actions.push(...steps),
     },
-    async (address, options) => {
-      requests.push({ address, options });
-      return answer(requests.length, options);
-    },
+    request,
   );
   const input = (n, loud = false) => {
     const frame = Buffer.alloc(client.rate / 25, loud ? 20 : 0);

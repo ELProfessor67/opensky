@@ -37,6 +37,9 @@ app.getPreferredSystemLanguages = () => ["en-US"];
 delete process.env.OPENAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
 delete process.env.DEEPSEEK_API_KEY;
+delete process.env.DEEPGRAM_API_KEY;
+delete process.env.SARVAM_API_KEY;
+delete process.env.BAKBAK_API_KEY;
 // A phone is simulated on this computer, so no relay is asked.
 process.env.OPENSKY_PHONE_RELAYS = process.env.OPENSKY_PHONE_STUN = "";
 delete process.env.OPENSKY_CLOUDFLARE_TURN_SECRET;
@@ -156,7 +159,6 @@ const answering = { text: "" };
       }
     };
   router.OpenRouterText = answers(router.OpenRouterText);
-  router.OpenRouterSpeech = answers(router.OpenRouterSpeech);
 }
 // What a step didn't expect stays on this computer. A real client would send a
 // picture of the screen.
@@ -400,14 +402,16 @@ app
       access,
       sample: sample[0],
     });
-    // With ChatGPT, people choose whether it hears them. Other AIs only say so.
-    const choice = row("Turn speech into text");
-    await open("voice");
-    assert.equal(await run(`!!${choice}`), false);
+    // With ChatGPT, people choose whether it hears them.
+    const online = global.fetch;
+    global.fetch = async () => {
+      throw Error("fetch failed");
+    };
     for (const hears of ["ai", "here"]) {
+      const other = row(hears === "ai" ? "On this" : "Heard by ChatGPT");
       // In one go, so the real settings can't redraw the page in between.
       const text = await run(
-        `applyPrefs({ ...prefs, provider: "chatgpt", voice: false }); openSettings("voice"); if (${choice}) throw Error("shown with voice off"); applyPrefs({ ...prefs, hears: "${hears}", voice: true }); openSettings("voice"); { const choice = ${choice}; const text = choice.textContent; choice.click(); text }`,
+        `applyPrefs({ ...prefs, provider: "chatgpt", hears: "${hears}", routerHears: "${hears}", voice: true }); openSettings("voice"); { const text = ${row("Speech to text")}.textContent; openSettings("speech"); ${other}.click(); text }`,
       );
       assert.equal(text.includes("ChatGPT hears you"), hears === "ai");
       await until(
@@ -415,6 +419,10 @@ app
         "the choice to be saved",
       );
     }
+    // A late change must not load the list again.
+    await open("main");
+    await wait(100);
+    global.fetch = online;
     // On a short display the page scrolls and the window never grows past it.
     const reduced = await run(
       'matchMedia("(prefers-reduced-motion: reduce)").matches',
@@ -751,6 +759,109 @@ app
         global.fetch = originalFetch;
       }
       console.log("Choosing a speech model at OpenRouter passed");
+    }
+
+    // Services that only hear or speak work next to any AI, each with its key.
+    {
+      const originalFetch = global.fetch;
+      const { voice } = await prefs();
+      const asked = [];
+      global.fetch = async (address, options) => {
+        const { hostname } = new URL(address);
+        if (!["api.deepgram.com", "api.sarvam.ai"].includes(hostname))
+          return onlyHere(originalFetch)(address, options);
+        asked.push(hostname);
+        const key =
+          options.headers.Authorization ||
+          options.headers["api-subscription-key"];
+        if (key.includes("wrong")) return new Response("", { status: 403 });
+        return new Response("{}", {
+          status: hostname.includes("sarvam") ? 400 : 200,
+        });
+      };
+      const picture = async (name) => {
+        if (process.env.SKY_TEST_IMAGES)
+          fs.writeFileSync(
+            require("node:path").join(
+              process.env.SKY_TEST_IMAGES,
+              name + ".png",
+            ),
+            (await bar.webContents.capturePage()).toPNG(),
+          );
+      };
+      const press = (label) =>
+        run(
+          `[...$("settings").querySelectorAll(".btn")].find((b) => b.textContent === "${label}").click()`,
+        );
+      const paste = async (key) => {
+        await check('page === "key"');
+        await run(
+          `$("settings").querySelector("input[type=password]").value = "${key}"`,
+        );
+        await press("Save key");
+      };
+      try {
+        await run('sky.invoke("set", "voice", true)');
+        await open("speech");
+        await picture("speech-services");
+        await run(row("Deepgram Nova-3") + ".click()");
+        await check('page === "key"');
+        await picture("key");
+        assert(!saved().routerSpeech);
+        await paste("wrong-sample-key");
+        await check('panel.innerText.includes("didn’t accept this key")');
+        await wait(400);
+        await picture("key-refused");
+        assert(!saved().routerSpeech);
+        await paste("synthetic-deepgram-key");
+        await check('page === "speech" && prefs.hears === "router"');
+        await check(
+          'panel.innerText.includes("Your voice goes to Deepgram. Deepgram may charge for it.")',
+        );
+        await picture("speech-deepgram");
+        assert.equal(saved().routerSpeech, "deepgram:nova-3");
+
+        await open("speak");
+        await run(row("Sarvam Bulbul v4 Flash") + ".click()");
+        await paste("synthetic-sarvam-key");
+        await check('page === "speak"');
+        await check(
+          'panel.innerText.includes("What Opensky says goes to Sarvam.")',
+        );
+        await picture("speak-sarvam");
+        assert.equal(saved().spokenModel, "sarvam:bulbul:v4-flash");
+        await run(row("Voice") + ".click()");
+        await check('page === "voices"');
+        await check('$("settings").querySelectorAll(".md").length > 20');
+        await picture("voices-sarvam");
+        await open("voice");
+        await check(
+          'panel.innerText.includes("Deepgram Nova-3. Your voice goes to Deepgram.") && panel.innerText.includes("Sarvam Bulbul v4 Flash. Replies go to Sarvam.")',
+        );
+        await picture("voice-mixed");
+        await open("switch");
+        await check(`!!${row("Claude")}`);
+        await picture("switch");
+        // Neither key can be read back, and removing one ends what used it.
+        const text = fs.readFileSync(
+          require("node:path").join(dir, "preferences.json"),
+          "utf8",
+        );
+        assert(!/synthetic-(deepgram|sarvam)-key/.test(text));
+        assert(
+          !/synthetic-/.test(JSON.stringify(await prefs())),
+          "the page must never get a key",
+        );
+        await run('sky.invoke("voiceKey", "deepgram", "")');
+        assert(!saved().routerSpeech);
+        assert.equal(saved().spokenModel, "sarvam:bulbul:v4-flash");
+        await run('sky.invoke("voiceKey", "sarvam", "")');
+        assert(!saved().spokenModel);
+        await run(`sky.invoke("set", "voice", ${voice})`);
+      } finally {
+        global.fetch = originalFetch;
+      }
+      console.log("Voice services with keys of their own passed");
     }
 
     // Replies are spoken once somebody picked a voice model. The words stay in

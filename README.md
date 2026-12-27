@@ -70,6 +70,7 @@ Open Opensky and follow setup. It tries your microphone, helps you choose an AI,
 | Choose | What it means |
 | --- | --- |
 | **Use ChatGPT** | Sign in with the account you have. Requests count toward your plan. Best for most people. |
+| **Use Claude** | Use the Claude plan you have, through Anthropic’s Claude Code. You install it once. |
 | **Keep it on this Mac** or **this PC** | Private and free after one 1.9 GB download. Nothing you say or show leaves your computer. On Mac and Windows. |
 | **Use an API key** | Paste a key from OpenAI, Google, OpenRouter, Vercel, DeepSeek or TrustedRouter. Opensky recognizes whose it is. You pay that company. |
 | **Connect your own server** | Enter the address of Ollama, MonstarX Studio, LM Studio, vLLM, Azure OpenAI or anything else that speaks the OpenAI API. |
@@ -143,7 +144,7 @@ Both apps let you control your desktop by voice or text. With Opensky, you choos
 | Desktop          | [macOS, Windows and Linux downloads](#download)                                                                       | ChatGPT desktop app for macOS 26 or later             |
 | Access           | Free under the [MIT license](LICENSE). Built-in commands need no account. Hosted models can cost extra.               | Eligible ChatGPT Pro plans and Business Premium seats |
 | Voice and screen | [Speech on your computer](docs/local.md), screenshots on demand, or a live conversation with Gemini or OpenAI                      | Live screen video and microphone audio in voice mode  |
-| Models           | [ChatGPT, Gemini, OpenAI Realtime, OpenRouter, TrustedRouter, local models and compatible APIs](#choose-a-connection) | OpenAI models in ChatGPT                              |
+| Models           | [ChatGPT, Claude, Gemini, OpenAI Realtime, OpenRouter, TrustedRouter, local models and compatible APIs](#choose-a-connection) | OpenAI models in ChatGPT                              |
 
 Skydive availability varies by region. See [OpenAI’s access guide](https://learn.chatgpt.com/docs/features/skydive) and [launch announcement](https://openai.com/index/meet-skydive/) for the December 2026 details.
 
@@ -195,7 +196,7 @@ All 20 warm scrolls went the right way in **262–271 ms**. I used generated spe
 | I want to…                            | I’d start with                                                                                                                                       | What I measured                                                                                                      |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Get started with live screen sharing  | A [Google AI Studio key](https://aistudio.google.com/apikey) with **Live conversation** turned on. One connection handles voice and screen updates.                 | **1.31 s** to request a label after a color change.                                                                  |
-| Navigate quickly with my ChatGPT plan | **ChatGPT**, with **Turn speech into text on this computer** on. Select Terra if your account offers it.                                                                       | **266 ms** to see a scroll in the test window. A request that needs ChatGPT takes longer.                            |
+| Navigate quickly with my ChatGPT plan | **ChatGPT**, with **Speech to text** on this computer. Select Terra if your account offers it.                                                                       | **266 ms** to see a scroll in the test window. A request that needs ChatGPT takes longer.                            |
 | Keep speech and images on my computer | **Keep it on this Mac** or **this PC**, which uses Qwen3-VL 2B. I timed the same model in [Ollama](docs/local.md#ollama). | **1.14 s** for the 2B model to point at a control from a screenshot. Built-in scroll commands skip the vision model. |
 
 Those are three different tasks. [How I timed each one](docs/latency.md)
@@ -244,6 +245,7 @@ Choose an AI in setup, or change it later under **Settings → Your AI**. The on
 | In setup | How it works | What you need |
 | --- | --- | --- |
 | Use ChatGPT | On Mac and Windows, speech becomes text on your computer by default, and exact navigation and screenshot commands stay there. Other requests send the text and a screenshot. If [speech to text is off](#who-hears-my-voice), as it is at first on Linux, ChatGPT gets your voice clip instead. | A ChatGPT account. Opensky gets OpenAI’s sign-in program for you if you don’t have Codex or yours is too old. |
+| Use Claude | Speech becomes text on your computer unless you [pick a speech model](#who-hears-my-voice). Claude gets the text and a screenshot, through Claude Code. | A Claude plan and [Claude Code](https://code.claude.com/docs/en/setup). Opensky opens its sign-in for you and never sees it. |
 | Keep it on this Mac or this PC | Qwen3-VL 2B and speech recognition both run on your computer. | A 1.9 GB download, once. Mac and Windows. |
 | API key · OpenAI | Sends text and a screenshot on demand, with storage turned off. Starts with `gpt-6.1-terra`. **Live conversation** uses `gpt-realtime-2.1`. | [OpenAI API key](https://platform.openai.com/api-keys). Billed separately from ChatGPT. |
 | API key · Google | Starts with Gemini 4 Live, which streams your voice and screen while you talk. Turn off **Live conversation** to send text and a screenshot on demand with `gemini-4-neon`. | [Google Gemini API key](https://aistudio.google.com/apikey) |
@@ -259,11 +261,12 @@ On Linux, the app doesn’t include speech recognition yet. [Add Whisper](docs/l
 <summary>Signing in, changing models and tuning voice speed</summary>
 
 - **ChatGPT.** Press **Use ChatGPT** and sign in. If you already use Codex, Opensky uses that sign-in. On supported models such as [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra), **Settings → Your AI → Speed → Fast** shortens the pause before sending a direct voice clip from 1.2 to 0.9 seconds. It uses more of your plan. A failed request never switches you to API billing.
+- **Claude.** Install [Claude Code](https://code.claude.com/docs/en/setup), then press **Use Claude** and sign in if it asks. This is meant for your own use of your own plan, so check [Anthropic’s terms](https://www.anthropic.com/legal/consumer-terms) if you want more than that. For Claude with an API bill instead, choose a Claude model with an OpenRouter key.
 - **Another model.** Open **Settings → Your AI**. Opensky suggests a few. Choose **More models** to browse the rest. On a local server, Opensky checks a new model when you select it.
 - **Live conversation.** Turn it on under **Settings → Your AI**. Your voice and screen go to that company until you stop, and it costs more. **Stop** ends both. Replies appear as text in the bar.
 - **Your own server.** For a server on this computer, use an address like `http://127.0.0.1:8080/v1`. On a trusted network, HTTP also works with a private IP such as `http://192.168.1.20:8080/v1` or a device name such as `http://studio.local:1234/v1`. HTTP is unencrypted. Use HTTPS for public addresses and other hostnames such as `gateway.example.com`, even if they resolve to a private IP. For a server on this computer, a private IP or a `.local` address, **Connect** just lists the models. Choose one and press **Continue** to test it with a tiny picture. For other addresses, Opensky tests up to four models while building the list. If yours isn’t listed, type its name. [What the server receives and how to set an environment key](SECURITY.md#custom-gateways).
   For Azure OpenAI, enter `https://<resource>.openai.azure.com` and type your deployment name as the model.
-- **API keys.** Paste your key in setup, or set `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `DEEPSEEK_API_KEY` or `OPENAI_API_KEY` before you open Opensky. If you do both, Opensky uses the key you paste. One OpenRouter key works for both ways of using it.
+- **API keys.** Paste your key in setup, or set `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `DEEPSEEK_API_KEY` or `OPENAI_API_KEY` before you open Opensky. If you do both, Opensky uses the key you paste. One OpenRouter key works for both ways of using it. Voice services read `DEEPGRAM_API_KEY`, `SARVAM_API_KEY` and `BAKBAK_API_KEY`.
 - **Ollama, MonstarX Studio and MiniCPM from 0.8.0.** If you connected one of these before, it keeps working. New connections to Ollama and Studio go through **Connect your own server**. MiniCPM Live can’t be chosen in the new setup.
 
 </details>
@@ -323,15 +326,15 @@ Open **Settings → Voice** before you speak. It shows where your voice goes wit
 
 - **Your computer.** This is the default on Mac and Windows, and the only way with your own server, DeepSeek, Vercel or TrustedRouter. Your AI gets the text.
 - **A live conversation.** Your voice goes to that AI while you talk.
-- **ChatGPT.** If **Turn speech into text on this computer** is off, ChatGPT gets a voice clip of each request, provided the model understands speech. It starts off on Linux. If you turned it off in an earlier version, it stays off after an update. Turn it on to keep the sound on your computer. Linux also needs [Whisper](docs/local.md#add-voice-with-whisper) for that. Starting Whisper doesn’t turn it on for you.
+- **ChatGPT.** If you pick **Heard by ChatGPT** in **Settings → Voice → Speech to text**, ChatGPT gets a voice clip of each request, provided the model understands speech. Linux starts this way. If you chose that in an earlier version, it stays after an update. Pick this computer to keep the sound on your computer. Linux also needs [Whisper](docs/local.md#add-voice-with-whisper) for that. Starting Whisper doesn’t change the choice for you.
 - **OpenRouter on Linux.** If the model you picked understands speech, OpenRouter and that model’s provider get a voice clip of each request. On Mac and Windows they get the text.
-- **A speech model at OpenRouter.** With an OpenRouter key, you can pick one in **Settings → Voice → Speech to text**. OpenRouter and the company that runs the model then get a sound clip of each request, and OpenRouter charges for it. Nothing is sent there until you pick one.
+- **Deepgram or a speech model at OpenRouter.** With any AI, you can pick one in **Settings → Voice → Speech to text** and add that service’s key. Deepgram, or OpenRouter and the company that runs the model, then gets a sound clip of each request and charges for it. Nothing is sent there until you pick one.
 
-Opensky can also answer out loud with an OpenRouter key. Pick a model and a voice in **Settings → Voice → Spoken replies**. OpenRouter and the company that runs the model then get the text of each reply, and OpenRouter charges for it.
+Opensky can also answer out loud. Pick a model from Sarvam, Bakbak or OpenRouter and a voice in **Settings → Voice → Spoken replies**, and add that service’s key. It then gets the text of each reply and charges for it. You can mix all of these, such as Claude as the AI, Deepgram to hear you and Sarvam to speak.
 
-On Windows with an OpenRouter key, you can also ask about a video or a call. Turn on **Settings → Voice → Hear what this computer plays** first. Opensky listens only when you ask, for up to 30 seconds, and your AI gets the words. If you picked a speech model at OpenRouter, the sound goes there too.
+On Windows with Claude or an OpenRouter key, you can also ask about a video or a call. Turn on **Settings → Voice → Hear what this computer plays** first. Opensky listens only when you ask, for up to 30 seconds, and your AI gets the words. If you picked a speech model at Deepgram or OpenRouter, the sound goes there too.
 
-If speech recognition fails, on your computer or at OpenRouter, voice stops. Opensky never sends the sound somewhere else instead.
+If speech recognition fails, on your computer or at the service you picked, voice stops. Opensky never sends the sound somewhere else instead.
 
 ### Can I talk to Opensky from my phone?
 

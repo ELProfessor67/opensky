@@ -73,7 +73,7 @@ To switch, stop the server, run `npm run setup:opensky -- whisper --small`, then
 
 Leave the server running and return to Opensky. On Linux, if setup offers **Turn on microphone**, choose it to try Whisper locally. If you chose **Type for now** or use a build that only offers typing, turn on **Settings → Voice → Voice**.
 
-**If you use ChatGPT, check Settings → Voice → Turn speech into text on this computer.** While it’s off, ChatGPT can receive your voice clips even with Whisper running. Set your language under **Settings → Voice → Language**, or use **Automatic**. If Whisper doesn’t know your language, type instead or use a live conversation.
+**If you use ChatGPT, check Settings → Voice → Speech to text.** With **Heard by ChatGPT**, ChatGPT can receive your voice clips even with Whisper running. Set your language under **Settings → Voice → Language**, or use **Automatic**. If Whisper doesn’t know your language, type instead or use a live conversation.
 
 Try “scroll down” in a test window. Requests that need to see the screen go to the AI you chose, as text with a screenshot. [Who receives what](../SECURITY.md#what-leaves-your-computer)
 
@@ -91,7 +91,7 @@ On Windows, if the bar keeps focus when voice starts, Opensky briefly hides it a
 
 ### Using Whisper with a ChatGPT subscription
 
-Choose **Use ChatGPT** in setup and sign in. Then look at **Settings → Voice → Turn speech into text on this computer**. While it’s on, the sound stays with you. While it’s off, ChatGPT gets a voice clip of each request, if the model understands speech. Mac and Windows start with it on. If you turned it off in an earlier version, it’s still off. On Linux, choosing **Turn on microphone** during setup with Whisper running turns this option on. Otherwise, start Whisper and turn it on here. Try “scroll down”, “a little more” or “new tab”. These run on your computer without sending a screenshot. Try “what does this error mean?” and ChatGPT receives the text and a screenshot. Your usual plan limits apply.
+Choose **Use ChatGPT** in setup and sign in. Then look at **Settings → Voice → Speech to text**. If this computer is chosen, the sound stays with you. With **Heard by ChatGPT**, ChatGPT gets a voice clip of each request, if the model understands speech. Mac and Windows start with this computer. An earlier choice stays. On Linux, choosing **Turn on microphone** during setup with Whisper running picks this computer. Otherwise, start Whisper and pick it here. Try “scroll down”, “a little more” or “new tab”. These run on your computer without sending a screenshot. Try “what does this error mean?” and ChatGPT receives the text and a screenshot. Your usual plan limits apply.
 
 Whisper can start on a short command during the pause at the end. If you keep talking, Opensky discards that attempt. Press Escape to stop. If Whisper goes offline, you can still type.
 

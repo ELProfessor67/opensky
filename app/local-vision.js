@@ -188,15 +188,21 @@ class LocalVision {
       this.rate,
       this.working,
     );
-    this.speech.useLocalTranscription(
-      (audio, signal) =>
-        transcribe(audio, this.request, signal, this.language, this.tr),
-      this.partial && ((text) => this.partial(text)),
-      (text) => complete(text, this.shortcuts, this.language),
-    );
+    const partial = this.partial && ((text) => this.partial(text));
+    const whole = (text) => complete(text, this.shortcuts, this.language);
+    if (this.hearAway)
+      this.speech.useRemoteTranscription(this.hearAway, partial, whole);
+    else
+      this.speech.useLocalTranscription(
+        (audio, signal) =>
+          transcribe(audio, this.request, signal, this.language, this.tr),
+        partial,
+        whole,
+      );
   }
-  voiceReady() {
-    return ready("whisper", this.request);
+  async voiceReady() {
+    // Nothing has to start on this computer.
+    if (!this.hearAway) await ready("whisper", this.request);
   }
   audio(bytes) {
     if (this.closed) return;
@@ -297,7 +303,11 @@ class LocalVision {
     try {
       if (audio) {
         this.arm();
-        this.status("Transcribing locally…");
+        this.status(
+          this.speech.remote
+            ? "Turning speech into text…"
+            : "Transcribing locally…",
+        );
         text = await this.speech.transcript(audio, signal, pending);
         if (signal.aborted) return;
         if (!text) return noTranscript(this, pending);

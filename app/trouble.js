@@ -35,10 +35,17 @@ const silent =
 
 // The words never arrived. That says nothing about the AI.
 const unheard =
-  /^OpenRouter (?:couldn’t turn speech into text|took more than (?:\{seconds\}|\d+) seconds to turn speech)/;
+  /^(?:\{service\}|OpenRouter|Deepgram) (?:couldn’t turn speech into text|took more than (?:\{seconds\}|\d+) seconds to turn speech)/;
+// A service that only hears has its own key and credit. None of it is about the
+// AI.
+const heardWithoutKey = /^\{service\} didn’t accept your key\. Check it/;
+const heardWithoutCredit =
+  /^\{service\} (?:needs more credits\. Add|rate limit reached)/;
 
 function kind(message, connection) {
   if (unheard.test(message)) return "unheard";
+  if (heardWithoutKey.test(message)) return "voiceKey";
+  if (heardWithoutCredit.test(message)) return "other";
   if (unusable.test(message)) return "unusable";
   if (impossible.test(message)) return "impossible";
   if (unseen.test(message)) return "unseen";
@@ -49,6 +56,13 @@ function kind(message, connection) {
   if (/microphone/i.test(message)) return "microphone";
   if (/Accessibility in Settings/.test(message)) return "access";
   if (/Windows blocked input/.test(message)) return "protected";
+  if (connection === "claude") {
+    if (/^(?:Install Claude Code|Sign in to Claude)/.test(message))
+      return "signedOut";
+    if (/^Claude (?:Code stopped|couldn’t finish)/.test(message))
+      return "failed";
+    if (message.startsWith("Your Claude plan doesn’t offer")) return "vision";
+  }
   if (connection === "chatgpt") {
     if (message.startsWith("This ChatGPT model can’t hear you."))
       return "voiceModel";
@@ -102,7 +116,10 @@ function kind(message, connection) {
   return "other";
 }
 
-function trouble(message, { connection, platform, tr, original = message }) {
+function trouble(
+  message,
+  { connection, speech = "", platform, tr, original = message },
+) {
   const own = connection === "custom";
   // The others are names, which stay the same in every language.
   const service = own ? tr(serviceName(connection)) : serviceName(connection);
@@ -122,10 +139,16 @@ function trouble(message, { connection, platform, tr, original = message }) {
       right: { label: "Settings", act: "settings", page: "voice" },
     },
     unheard: {
-      title: "Couldn’t hear you through OpenRouter",
+      title: "Couldn’t hear you through {speech}",
       text: "Nothing was done. You can still type.",
       left: { label: "Use {computer}", act: "settings", page: "speech" },
       right: { label: "Try again", act: "listen" },
+    },
+    voiceKey: {
+      title: "{speech} didn’t accept your key",
+      text: "Nothing was done. Paste a new key, or let {computer} hear you.",
+      left: dismiss("Type instead"),
+      right: { label: "Voice settings", act: "settings", page: "speech" },
     },
     microphone: {
       title: "Opensky can’t hear you",
@@ -147,10 +170,10 @@ function trouble(message, { connection, platform, tr, original = message }) {
       right: { label: "Carry on", act: "carry" },
     },
     signedOut: {
-      title: "ChatGPT needs you to sign in",
+      title: "{service} needs you to sign in",
       text: "Sign in to carry on. Your settings are still here.",
       left: dismiss("Not now"),
-      right: { label: "Sign in", act: "setup:chatgpt" },
+      right: { label: "Sign in", act: "setup:" + connection },
     },
     outdated: {
       title: "ChatGPT needs a newer connector",
@@ -162,12 +185,11 @@ function trouble(message, { connection, platform, tr, original = message }) {
       title: own
         ? "Your server reached its limit"
         : "You’ve reached your {service} limit",
-      text:
-        connection === "chatgpt"
-          ? "It comes back when your plan resets. Quick commands still work."
-          : own
-            ? "Check your credit there, or try again soon. Quick commands still work."
-            : "Check your credit with {service}, or try again soon. Quick commands still work.",
+      text: ["chatgpt", "claude"].includes(connection)
+        ? "It comes back when your plan resets. Quick commands still work."
+        : own
+          ? "Check your credit there, or try again soon. Quick commands still work."
+          : "Check your credit with {service}, or try again soon. Quick commands still work.",
       left: dismiss("OK"),
       right: another,
     },
@@ -250,7 +272,7 @@ function trouble(message, { connection, platform, tr, original = message }) {
     },
   };
   const page = pages[id];
-  const values = { service, computer };
+  const values = { service, computer, speech };
   const button = (b) => b && { ...b, label: tr(b.label, values) };
   return {
     id,

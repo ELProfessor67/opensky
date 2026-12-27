@@ -2,16 +2,16 @@
 
 # Every screen
 
-144 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+150 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
-- [Choose your AI](#choose-your-ai) (16)
+- [Choose your AI](#choose-your-ai) (18)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (19)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (34)
+- [Settings](#settings) (38)
 - [Phone app](#phone-app) (11)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (17)
@@ -70,11 +70,11 @@
 
 ## Choose your AI
 
-### Four ways
+### Five ways
 
-`ai` · One recommendation, three alternatives.
+`ai` · One recommendation, four alternatives.
 
-<img src="screens/ai.jpg" width="500" alt="Four ways" />
+<img src="screens/ai.jpg" width="500" alt="Five ways" />
 
 ### ChatGPT: sign in
 
@@ -87,6 +87,18 @@
 `chatgpt-done` · The model is chosen, and waits for confirmation.
 
 <img src="screens/chatgpt-done.jpg" width="500" alt="ChatGPT: ready" />
+
+### Claude: ready
+
+`claude` · Claude Code signs in by itself. Opensky only learns that it worked.
+
+<img src="screens/claude.jpg" width="500" alt="Claude: ready" />
+
+### Claude Code isn’t here
+
+`claude-missing` · Says what it is and who makes it, and links to the guide.
+
+<img src="screens/claude-missing.jpg" width="500" alt="Claude Code isn’t here" />
 
 ### On this computer
 
@@ -444,7 +456,7 @@
 
 ### Switch AI
 
-`settings-switch` · The same four ways as setup.
+`settings-switch` · The same five ways as setup.
 
 <img src="screens/settings-switch.jpg" width="500" alt="Switch AI" />
 
@@ -459,6 +471,12 @@
 `settings-voice-chatgpt` · Only with ChatGPT. On Linux it starts this way.
 
 <img src="screens/settings-voice-chatgpt.jpg" width="500" alt="Voice heard by ChatGPT" />
+
+### Voice with three companies
+
+`settings-voice-mixed` · One hears, another thinks and a third speaks. Each is named.
+
+<img src="screens/settings-voice-mixed.jpg" width="500" alt="Voice with three companies" />
 
 ### Voice with a live conversation
 
@@ -490,6 +508,18 @@
 
 <img src="screens/settings-speech-away.jpg" width="500" alt="Speech to text by OpenRouter" />
 
+### Speech to text by Deepgram
+
+`settings-speech-service` · Works with any AI. Its own key is one row below.
+
+<img src="screens/settings-speech-service.jpg" width="500" alt="Speech to text by Deepgram" />
+
+### A key for a voice service
+
+`settings-key` · Says what the company gets before they paste anything.
+
+<img src="screens/settings-key.jpg" width="500" alt="A key for a voice service" />
+
 ### Speech models didn’t load
 
 `settings-speech-off` · This computer still works, and Try again is right there.
@@ -507,6 +537,12 @@
 `settings-speak-on` · Names who receives the words, and that it costs money.
 
 <img src="screens/settings-speak-on.jpg" width="500" alt="Spoken replies by OpenRouter" />
+
+### Spoken replies by Sarvam
+
+`settings-speak-service` · Works with any AI. The voice and the key are rows of their own.
+
+<img src="screens/settings-speak-service.jpg" width="500" alt="Spoken replies by Sarvam" />
 
 ### Choose a voice
 

@@ -29,6 +29,7 @@ const { complete } = require("./complete");
 const { ready, transcribe } = require("./local-services");
 const { quickInstructions: instructions } = require("./realtime");
 const { Speech, noTranscript } = require("./speech");
+const { hearTool, secondsOf, heardEnough, mostHears } = require("./hear-tool");
 const { takeProviderEnvironment } = require("./providers");
 const { proxyVariables } = require("./proxy");
 const { connectorPath } = require("./connector");
@@ -278,11 +279,17 @@ const codeInstructions = `
 If you call desktop from code, make one call per script and always show its whole result, exactly like this: const r = await tools.desktop({ steps: [ … ] }); for (const line of String(r).split("\\n")) line.startsWith("data:image/") ? image(line) : text(line);`;
 
 class Subscription {
-  constructor(_, callbacks, Transport = Server) {
+  static Transport = Server;
+  static connecting = "Connecting to ChatGPT…";
+  static cut = "ChatGPT ended the turn during an action.";
+  constructor(_, callbacks, Transport = new.target.Transport) {
     Object.assign(this, callbacks);
+    // A speech service the person chose turns the voice into text, so the AI
+    // gets words here as well.
+    if (this.hearAway) this.localVoice = true;
     this.generation = 0;
     this.rate = this.localVoice ? 16000 : 24000;
-    this.server = new Transport();
+    this.server = new Transport(this);
     this.server.onError = (message) => this.fail(message);
     this.server.onEvent = (msg) => {
       const g = this.generation;
@@ -308,20 +315,25 @@ class Subscription {
     if (this.localVoice) {
       this.shortcuts ??= new LocalCommands();
       this.request ??= fetch;
-      this.speech.useLocalTranscription(
-        (audio, signal) =>
-          transcribe(audio, this.request, signal, this.language, this.tr),
-        this.partial && ((text) => this.partial(text)),
-        (text) => {
-          // A screenshot may still have a qualifier. Only navigation and
-          // numbered controls can skip the longer pause.
-          const step = this.shortcuts.peek(text, this.language);
-          return (
-            (!step || navigation(step)) &&
-            complete(text, this.shortcuts, this.language)
-          );
-        },
-      );
+      const partial = this.partial && ((text) => this.partial(text));
+      const whole = (text) => {
+        // A screenshot may still have a qualifier. Only navigation and
+        // numbered controls can skip the longer pause.
+        const step = this.shortcuts.peek(text, this.language);
+        return (
+          (!step || navigation(step)) &&
+          complete(text, this.shortcuts, this.language)
+        );
+      };
+      if (this.hearAway)
+        this.speech.useRemoteTranscription(this.hearAway, partial, whole);
+      else
+        this.speech.useLocalTranscription(
+          (audio, signal) =>
+            transcribe(audio, this.request, signal, this.language, this.tr),
+          partial,
+          whole,
+        );
     }
     this.ready = this.start();
     this.ready.catch((e) => this.fail(e.message));
@@ -400,6 +412,8 @@ class Subscription {
   }
   async voiceReady() {
     await this.ready;
+    // Nothing has to start on this computer.
+    if (this.hearAway) return;
     if (this.localVoice) return ready("whisper", this.request);
     if (!this.hasAudio)
       throw Error(
@@ -418,12 +432,16 @@ class Subscription {
         ? (pending?.controller ?? new AbortController())
         : null;
     if (turnController) this.voiceTurn = turnController;
-    if (!this.threadId) this.status("Connecting to ChatGPT…");
+    if (!this.threadId) this.status(this.constructor.connecting);
     await this.ready;
     if (this.closed || g !== this.generation) return;
     this.arm();
     if (turnController) {
-      this.status("Transcribing locally…");
+      this.status(
+        this.speech.remote
+          ? "Turning speech into text…"
+          : "Transcribing locally…",
+      );
       text = await this.speech.transcript(
         audio,
         turnController.signal,
@@ -509,7 +527,9 @@ class Subscription {
       if (id == null || active.seen?.has(id))
         throw Error("Paused · Duplicate tool request.");
       (active.seen ??= new Set()).add(id);
-      if (p.tool !== "desktop") throw Error("Paused. Ask to continue.");
+      const hears = !!this.hear && p.tool === hearTool.name;
+      if (!hears && p.tool !== "desktop")
+        throw Error("Paused. Ask to continue.");
       if (++active.rounds > maxRounds) throw Error(longPause);
       // Another one is still running, or it was invalid and ends the request.
       if (active.pending) {
@@ -526,42 +546,58 @@ class Subscription {
       // Keep the turn blocked if validation fails. Another event can
       // arrive before the transport handles the rejected promise.
       active.pending = true;
-      let next;
-      try {
-        next = active.view.resolve(steps);
-        // A plan that can run earns another chance for a later mistake.
-        active.replanned = null;
-      } catch (error) {
-        const fix = !active.replanned && correction(steps, error, active);
-        if (!fix) throw error;
-        active.replanned = { round: active.rounds, error };
-        active.reply = "";
-        this.server.send({
-          id,
-          result: {
-            success: false,
-            contentItems: [
-              {
-                type: "inputText",
-                text:
-                  "Nothing ran in this call. Do not repeat earlier actions. " +
-                  fix,
-              },
-            ],
-          },
-        });
-        active.pending = false;
-        return;
-      }
       let result, box;
-      try {
-        box = next.box;
-        result = box
-          ? "Read only. No input sent."
-          : await active.view.act(next.steps);
-      } catch (e) {
+      if (hears) {
+        active.hears = (active.hears ?? 0) + 1;
+        active.stop = new AbortController();
+        result =
+          active.hears > mostHears
+            ? heardEnough
+            : await this.hear(secondsOf(p.arguments), active.stop.signal);
         if (this.current !== active) return;
-        throw e;
+        // The person was asked something instead. Their answer starts over.
+        if (!result) {
+          this.current = null;
+          this.abort(active.id);
+          return;
+        }
+      } else {
+        let next;
+        try {
+          next = active.view.resolve(steps);
+          // A plan that can run earns another chance for a later mistake.
+          active.replanned = null;
+        } catch (error) {
+          const fix = !active.replanned && correction(steps, error, active);
+          if (!fix) throw error;
+          active.replanned = { round: active.rounds, error };
+          active.reply = "";
+          this.server.send({
+            id,
+            result: {
+              success: false,
+              contentItems: [
+                {
+                  type: "inputText",
+                  text:
+                    "Nothing ran in this call. Do not repeat earlier actions. " +
+                    fix,
+                },
+              ],
+            },
+          });
+          active.pending = false;
+          return;
+        }
+        try {
+          box = next.box;
+          result = box
+            ? "Read only. No input sent."
+            : await active.view.act(next.steps);
+        } catch (e) {
+          if (this.current !== active) return;
+          throw e;
+        }
       }
       if (this.current !== active) return;
       this.arm();
@@ -578,7 +614,7 @@ class Subscription {
       const repeatForWait =
         unchanged &&
         active.frameChanged &&
-        steps.every((step) => step.action === "wait");
+        !!steps?.every((step) => step.action === "wait");
       const contentItems = [
         {
           type: "inputText",
@@ -613,8 +649,7 @@ class Subscription {
     )
       active.reply = p.item.text;
     if (method === "turn/completed") {
-      if (active.pending)
-        throw Error("ChatGPT ended the turn during an action.");
+      if (active.pending) throw Error(this.constructor.cut);
       this.current = null;
       if (p.turn?.status !== "completed") {
         const reason = p.turn?.error?.message || "ChatGPT request interrupted.";
@@ -640,6 +675,7 @@ class Subscription {
     this.voiceTurn = null;
     this.speech.reset();
     if (this.current) this.abort(this.current.id);
+    this.current?.stop?.abort();
     this.current = null;
     this.cancel();
   }
@@ -649,6 +685,7 @@ class Subscription {
     this.voiceTurn?.abort();
     this.voiceTurn = null;
     this.speech.reset();
+    this.current?.stop?.abort();
     this.current = null;
     this.server.close();
   }

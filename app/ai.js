@@ -159,6 +159,94 @@ const chatModels = [
   },
 ];
 
+// With the Claude plan somebody has, through their own Claude Code.
+const claudeModels = [
+  {
+    id: "claude-sonnet-5-6",
+    name: "Claude Sonnet 5.6",
+    detail: "Quick, and sees your screen well.",
+  },
+  {
+    id: "claude-haiku-5-5",
+    name: "Claude Haiku 5.5",
+    detail: "The quickest. Uses the least of your plan.",
+  },
+  {
+    id: "claude-opus-5-6",
+    name: "Claude Opus 5.6",
+    detail: "Better at long tasks. Uses more of your plan.",
+  },
+  {
+    id: "claude-fable-5-2",
+    name: "Claude Fable 5.2",
+    detail: "The most capable. Uses the most of your plan.",
+  },
+];
+
+// Who can turn speech into text or say replies, next to any AI that answers in
+// text. The id of a model starts with its service. Without one, it's a model at
+// OpenRouter, which has a list of its own.
+const voiceServices = [
+  {
+    id: "openrouter",
+    name: "OpenRouter",
+    keyPage: "https://openrouter.ai/settings/keys",
+  },
+  {
+    id: "deepgram",
+    name: "Deepgram",
+    keyPage: "https://console.deepgram.com/",
+    hears: [
+      {
+        id: "deepgram:nova-3",
+        name: "Deepgram Nova-3",
+        detail: "Hears Hindi and English in one sentence. 50+ languages.",
+      },
+    ],
+  },
+  {
+    id: "sarvam",
+    name: "Sarvam",
+    keyPage: "https://dashboard.sarvam.ai/",
+    speaks: [
+      {
+        id: "sarvam:bulbul:v4-flash",
+        name: "Sarvam Bulbul v4 Flash",
+        detail: "English and 10 Indian languages. Many voices.",
+      },
+      {
+        id: "sarvam:bulbul:v3",
+        name: "Sarvam Bulbul v3",
+        detail: "English and 10 Indian languages.",
+      },
+    ],
+  },
+  {
+    id: "bakbak",
+    name: "Bakbak",
+    keyPage: "https://bakbak.getraya.app/",
+    speaks: [
+      {
+        id: "bakbak:m1",
+        name: "Bakbak M1",
+        detail: "Hindi, English and Kannada.",
+      },
+      {
+        id: "bakbak:standard",
+        name: "Bakbak Standard",
+        detail: "English and 11 Indian languages.",
+      },
+    ],
+  },
+];
+const voiceService = (model) =>
+  !model
+    ? ""
+    : voiceServices.find((s) => model.startsWith(s.id + ":"))?.id ||
+      "openrouter";
+const voiceServiceName = (model) =>
+  voiceServices.find((s) => s.id === voiceService(model))?.name || "";
+
 // Happens on this computer. A key that two services share needs an answer.
 function recognize(value) {
   const key = value.trim();
@@ -172,6 +260,7 @@ const serviceFor = (connection) =>
   services.find((s) => s.models.some((m) => m.connection === connection));
 const own = {
   chatgpt: "ChatGPT",
+  claude: "Claude",
   custom: "Your server",
   ollama: "Ollama",
   studio: "MonstarX Studio",
@@ -183,6 +272,8 @@ const serviceName = (connection) =>
 const known = [
   ...services.flatMap((s) => s.models),
   ...chatModels,
+  ...claudeModels,
+  ...voiceServices.flatMap((s) => [...(s.hears || []), ...(s.speaks || [])]),
   { id: "qwen3-vl-2b", name: "Qwen3-VL 2B" },
 ];
 const modelName = (id) => known.find((m) => m.id === id)?.name || id || "";
@@ -200,6 +291,10 @@ if (typeof module !== "undefined")
     services,
     browsable,
     chatModels,
+    claudeModels,
+    voiceServices,
+    voiceService,
+    voiceServiceName,
     recognize,
     serviceFor,
     serviceName,

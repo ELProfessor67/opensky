@@ -2031,7 +2031,11 @@
         grid-template-rows: repeat(3, 1fr);
       }
       .way.big {
-        grid-row: 1/4;
+        grid-row: 1/3;
+      }
+      .way.plan {
+        grid-column: 1;
+        grid-row: 3;
       }
       .way:not(.big) {
         flex-direction: row;
@@ -3682,7 +3686,7 @@
         },
         ai() {
           view(
-            `${copy("Choose your AI", "It reads your screen and works out the steps. You can switch any time.", "top")}<div class="ways in d2"><button class="way big" data-a="chatgpt"><span class="rec">Best for most people</span>${I.chat}<strong>Use ChatGPT</strong><p>Sign in with the account you have. Requests count toward your plan.</p></button><button class="way glass" data-a="local">${I.lock}<span><strong>Keep it on ${here()}</strong><p>Private and free. One 1.9 GB download.</p></span></button><button class="way glass" data-a="key">${I.key}<span><strong>Use an API key</strong><p>OpenAI, Google, OpenRouter, Vercel and more.</p></span></button><button class="way glass" data-a="server">${I.net}<span><strong>Connect your own server</strong><p>On your network or online, if it’s OpenAI compatible.</p></span></button></div>${foot("")}`,
+            `${copy("Choose your AI", "It reads your screen and works out the steps. You can switch any time.", "top")}<div class="ways in d2"><button class="way big" data-a="chatgpt"><span class="rec">Best for most people</span>${I.chat}<strong>Use ChatGPT</strong><p>Sign in with the account you have. Requests count toward your plan.</p></button><button class="way glass plan" data-a="claude">${I.chat}<span><strong>Use Claude</strong><p>With the plan you have, through Claude Code.</p></span></button><button class="way glass" data-a="local">${I.lock}<span><strong>Keep it on ${here()}</strong><p>Private and free. One 1.9 GB download.</p></span></button><button class="way glass" data-a="key">${I.key}<span><strong>Use an API key</strong><p>OpenAI, Google, OpenRouter, Vercel and more.</p></span></button><button class="way glass" data-a="server">${I.net}<span><strong>Connect your own server</strong><p>On your network or online, if it’s OpenAI compatible.</p></span></button></div>${foot("")}`,
           );
         },
         chatgpt() {
@@ -3702,6 +3706,17 @@
             await sleep(600);
             browser();
           });
+        },
+        claude(state = "ready") {
+          const row = (st, n, s, r) =>
+            `<div class="ln"><span class="st ${st}"></span><div>${n}<small>${s}</small></div><span class="r">${r}</span></div>`;
+          if (state === "missing")
+            return view(
+              `${copy("Claude isn’t connected yet", "Opensky reaches your plan through Claude Code, a program from Anthropic. Install it with the guide, then try again.", "top")}<div class="card glass in d2">${row("no", "Claude Code", `Not on ${here()} yet`, "")}</div>${foot('<button class="link" data-a="claude">Open the guide</button><button class="btn pri" id="nx" data-a="claude">Try again</button>')}`,
+            );
+          view(
+            `${copy("Claude is ready", "Opensky picked Claude Sonnet 5.6. You can change it in Settings.", "top")}<div class="card glass in d2">${row("ok", "Find Claude Code", "Made by Anthropic", "Found")}${row("ok", "Sign in", "Opens in your browser", "Signed in")}${row("ok", "Pick a model on your plan", "Needs to see the screen and answer quickly", "Claude Sonnet 5.6")}</div>${foot('<button class="btn pri" id="nx" data-a="next">Use Claude</button>')}`,
+          );
         },
         async signed() {
           $("#over").innerHTML = "";
@@ -4741,10 +4756,65 @@
         ["Voxtral Mini TTS 3.1", "35+ languages", "Mistral"],
         ["MAI-Voice-2.1-Flash", "23 languages", "Microsoft"],
       ];
+      // Services that only hear or speak. Any AI can use them.
+      const OWN = {
+        speech: {
+          dg: [
+            "Deepgram Nova-3",
+            "Hears Hindi and English in one sentence. 50+ languages.",
+            "Deepgram",
+          ],
+        },
+        speak: {
+          sv4: [
+            "Sarvam Bulbul v4 Flash",
+            "English and 10 Indian languages. Many voices.",
+            "Sarvam",
+          ],
+          sv3: [
+            "Sarvam Bulbul v3",
+            "English and 10 Indian languages.",
+            "Sarvam",
+          ],
+          bk1: ["Bakbak M1", "Hindi, English and Kannada.", "Bakbak"],
+          bks: [
+            "Bakbak Standard",
+            "English and 11 Indian languages.",
+            "Bakbak",
+          ],
+        },
+      };
+      const SERVICES = {
+        Deepgram: [
+          "Deepgram",
+          "It turns your voice into text. Your voice goes to Deepgram, which may charge for it.",
+        ],
+      };
+      const own = (k, l) =>
+        Object.entries(l)
+          .map(
+            ([id, m]) =>
+              `<button class="md" data-own="${k}:${id}" aria-pressed="${S.set[k] === id}"><i></i><span>${m[0]}<small>${m[1]}</small></span></button>`,
+          )
+          .join("");
+      const mine = (id, spoken) => {
+        const by = (OWN.speech[id] || OWN.speak[id])?.[2];
+        return by
+          ? `<p class="tip">${spoken ? "What Opensky says" : "Your voice"} goes to ${by}. ${by} may charge for it.</p>${link(by + " key", "Key saved on " + here(), "", 'data-pg="key"')}`
+          : "";
+      };
+      const whose = (k, router) => {
+        const m = OWN[k][S.set[k]];
+        return m
+          ? { name: m[0], by: m[2] }
+          : { name: router[S.set[k]][0], by: "OpenRouter" };
+      };
+      const heard = () => whose("speech", SPEECH);
+      const says = () => whose("speak", VOICES);
       const PAGES = {
         main() {
           const bad = off("mic") || off("ctl") || off("scr");
-          return `<div class="glass sheet">${bar("idle", "", { close: "idle" })}<div class="set in">${link("Your AI", S.ai + ", " + plain(S.model), "", 'data-pg="ai"')}${link("Voice", !S.voice ? "Off" : S.live || (S.ai === "ChatGPT" && S.set.away) ? "Heard by " + S.ai : "Turned into text on " + here(), "", 'data-pg="voice"')}${link("Ask before", ["Moving, sending, buying, deleting", "Every click and keystroke", "Never asks"][S.set.ask || 0], "", 'data-pg="ask"')}${link("Access", bad ? '<span style="color:var(--color-warn)">Something is off</span>' : "Everything is on", "", 'data-pg="access"')}${link("Phone", S.set.phone === "on" ? "Galaxy S24 is connected" : "Talk to Opensky from your phone", "", 'data-pg="phone"')}${link("Shortcut", S.set.keys || keyName(), "", 'data-pg="keys"')}${line(
+          return `<div class="glass sheet">${bar("idle", "", { close: "idle" })}<div class="set in">${link("Your AI", S.ai + ", " + plain(S.model), "", 'data-pg="ai"')}${link("Voice", !S.voice ? "Off" : S.set.speech ? "Turned into text by " + heard().by : S.live || (S.ai === "ChatGPT" && S.set.away) ? "Heard by " + S.ai : "Turned into text on " + here(), "", 'data-pg="voice"')}${link("Ask before", ["Moving, sending, buying, deleting", "Every click and keystroke", "Never asks"][S.set.ask || 0], "", 'data-pg="ask"')}${link("Access", bad ? '<span style="color:var(--color-warn)">Something is off</span>' : "Everything is on", "", 'data-pg="access"')}${link("Phone", S.set.phone === "on" ? "Galaxy S24 is connected" : "Talk to Opensky from your phone", "", 'data-pg="phone"')}${link("Shortcut", S.set.keys || keyName(), "", 'data-pg="keys"')}${line(
             "Show Opensky in",
             "",
             `<span class="where" role="group" aria-label="Show Opensky in">${[
@@ -4784,7 +4854,7 @@
                 ).map((m, i) => [m[0], m[1], i ? "" : "Suggested"]);
           return page(
             "Your AI",
-            `${link(S.ai, gpt ? "Signed in" : S.ai === "On-device AI" ? "On " + here() : "Key saved on " + here(), "Switch", 'data-pg="switch"')}<div class="lab">Model</div>${pick("model", l)}${
+            `${link(S.ai, gpt || S.ai === "Claude" ? "Signed in" : S.ai === "On-device AI" ? "On " + here() : "Key saved on " + here(), "Switch", 'data-pg="switch"')}<div class="lab">Model</div>${pick("model", l)}${
               gpt
                 ? line(
                     "Speed",
@@ -4805,7 +4875,7 @@
         switch() {
           return page(
             "Switch AI",
-            `${link("ChatGPT", "Uses the plan you already have", "", 'data-go="chatgpt"')}${link("On " + here(), "Private and free. One 1.9 GB download.", "", 'data-go="local"')}${S.ai !== "OpenRouter" ? link("OpenRouter", "Key from OPENROUTER_API_KEY", "", 'data-a="useRouter"') : ""}${link("API key", "OpenAI, Google, OpenRouter, Vercel and more", "", 'data-go="key"')}${link("Your own server", "On your network or online", "", 'data-go="server"')}<p class="tip">Your current AI stays connected until the new one works.</p>`,
+            `${link("ChatGPT", "Uses the plan you already have", "", 'data-go="chatgpt"')}${link("Claude", "Uses the plan you already have", "", 'data-go="claude"')}${link("On " + here(), "Private and free. One 1.9 GB download.", "", 'data-go="local"')}${S.ai !== "OpenRouter" ? link("OpenRouter", "Key from OPENROUTER_API_KEY", "", 'data-a="useRouter"') : ""}${link("API key", "OpenAI, Google, OpenRouter, Vercel and more", "", 'data-go="key"')}${link("Your own server", "On your network or online", "", 'data-go="server"')}<p class="tip">Your current AI stays connected until the new one works.</p>`,
             "ai",
           );
         },
@@ -4813,48 +4883,48 @@
           return page(
             "Voice",
             `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${line("Start listening when Opensky opens", "", sw(S.set.auto !== false, "auto", "Start listening when Opensky opens"))}${
-              S.ai === "ChatGPT"
-                ? line(
-                    `Turn speech into text on ${here()}`,
-                    S.set.away
-                      ? "Off. ChatGPT hears you directly."
-                      : "The sound is never saved or sent",
-                    sw(
-                      !S.set.away,
-                      "away",
-                      `Turn speech into text on ${here()}`,
-                    ),
-                  )
-                : S.ai === "OpenRouter" && !S.live
-                  ? link(
-                      "Speech to text",
-                      S.set.speech
-                        ? `${SPEECH[S.set.speech][0]}. Your voice goes to OpenRouter.`
+              S.live
+                ? `<p class="tip">${S.ai} hears you directly while you talk.</p>`
+                : link(
+                    "Speech to text",
+                    S.set.speech
+                      ? `${heard().name}. Your voice goes to ${heard().by}.`
+                      : S.ai === "ChatGPT" && S.set.away
+                        ? "ChatGPT hears you directly while you talk."
                         : `On ${here()}. The sound is never saved or sent.`,
-                      "",
-                      'data-pg="speech"',
-                    ) +
-                    link(
-                      "Spoken replies",
-                      S.set.speak
-                        ? `${VOICES[S.set.speak][0]}. Replies go to OpenRouter.`
-                        : "Off. Opensky answers in writing.",
-                      "",
-                      'data-pg="speak"',
-                    ) +
-                    line(
-                      "Hear what this computer plays",
-                      S.set.sound
-                        ? "Only when you ask about it, for up to 30 seconds. The sound goes to OpenRouter."
-                        : "Off. Opensky only hears your microphone.",
-                      sw(
-                        !!S.set.sound,
-                        "sound",
+                    "",
+                    'data-pg="speech"',
+                  ) +
+                  link(
+                    "Spoken replies",
+                    S.set.speak
+                      ? `${says().name}. Replies go to ${says().by}.`
+                      : "Off. Opensky answers in writing.",
+                    "",
+                    'data-pg="speak"',
+                  ) +
+                  (["OpenRouter", "Claude"].includes(S.ai)
+                    ? line(
                         "Hear what this computer plays",
-                      ),
-                    )
-                  : `<p class="tip">${S.live ? `${S.ai} hears you directly while Live conversation is on.` : `Speech is turned into text on ${here()}. The sound is never saved or sent.`}</p>`
+                        S.set.sound
+                          ? `Only when you ask about it, for up to 30 seconds. The sound goes to ${S.ai}.`
+                          : "Off. Opensky only hears your microphone.",
+                        sw(
+                          !!S.set.sound,
+                          "sound",
+                          "Hear what this computer plays",
+                        ),
+                      )
+                    : "")
             }`,
+          );
+        },
+        key() {
+          const [name, does] = S.set.key || SERVICES.Deepgram;
+          return page(
+            "API key",
+            `<b class="sh">${name}</b><p class="sp2">${does}</p><input class="find" type="password" placeholder="Paste a key" aria-label="API key"><div class="two" style="padding:8px 0 6px">${b1("Get a key", 'data-pg="key"')}${b2("Save key", 'data-pg="speech"')}</div><div class="safe">${I.lock}<span>Encrypted on ${here()}. Only ever sent to ${name}, never to Opensky.</span></div>`,
+            "speech",
           );
         },
         speech() {
@@ -4862,19 +4932,26 @@
             failed = S.set.speechFailed;
           return page(
             "Speech to text",
-            `${pick("speech", [["On " + here(), "Private and free. Works offline.", "Suggested"]])}<div class="lab">With your OpenRouter key</div>${
-              failed
-                ? `<p class="tip w">Couldn’t load the models. Check your internet connection.</p><div class="two" style="padding:4px 0 8px">${b1("Try again", 'data-pg="speech"')}</div>`
-                : `<input class="find" placeholder="Search models" aria-label="Search models"><div style="height:6px"></div>${SPEECH.slice(
-                    1,
+            `${pick("speech", [["On " + here(), "Private and free. Works offline.", "Suggested"]])}${own("speech", OWN.speech)}${mine(away)}<div class="lab">With your OpenRouter key</div>${
+              S.ai !== "OpenRouter"
+                ? link(
+                    "OpenRouter",
+                    "Add a key to choose from its models",
+                    "",
+                    'data-pg="key"',
                   )
-                    .map(
-                      (m, i) =>
-                        `<button class="md" data-set="speech:${i + 1}" aria-pressed="${away === i + 1}"><i></i><span>${m[0]}<small>${m[1]}</small></span></button>`,
+                : failed
+                  ? `<p class="tip w">Couldn’t load the models. Check your internet connection.</p><div class="two" style="padding:4px 0 8px">${b1("Try again", 'data-pg="speech"')}</div>`
+                  : `<input class="find" placeholder="Search models" aria-label="Search models"><div style="height:6px"></div>${SPEECH.slice(
+                      1,
                     )
-                    .join(
-                      "",
-                    )}<p class="tip">${away ? `Your voice goes to OpenRouter and ${SPEECH[away][2]}. OpenRouter charges for it.` : "If you pick one, your voice goes to OpenRouter and the company that runs the model. OpenRouter charges for it."}</p>`
+                      .map(
+                        (m, i) =>
+                          `<button class="md" data-set="speech:${i + 1}" aria-pressed="${away === i + 1}"><i></i><span>${m[0]}<small>${m[1]}</small></span></button>`,
+                      )
+                      .join(
+                        "",
+                      )}<p class="tip">${SPEECH[away] && away ? `Your voice goes to OpenRouter and ${SPEECH[away][2]}. OpenRouter charges for it.` : "If you pick one, your voice goes to OpenRouter and the company that runs the model. OpenRouter charges for it."}</p>`
             }`,
             "voice",
           );
@@ -4884,21 +4961,35 @@
             failed = S.set.speakFailed;
           return page(
             "Spoken replies",
-            `${pick("speak", [["Off", "Opensky answers in writing."]])}${
-              on ? link("Voice", "George", "", 'data-pg="voices"') : ""
-            }<div class="lab">With your OpenRouter key</div>${
-              failed
-                ? `<p class="tip w">Couldn’t load the models. Check your internet connection.</p><div class="two" style="padding:4px 0 8px">${b1("Try again", 'data-pg="speak"')}</div>`
-                : `<input class="find" placeholder="Search models" aria-label="Search models"><div style="height:6px"></div>${VOICES.slice(
-                    1,
+            `${pick("speak", [["Off", "Opensky answers in writing."]])}${own("speak", OWN.speak)}${
+              on
+                ? link(
+                    "Voice",
+                    OWN.speak[on] ? "Shubh, ads" : "George",
+                    "",
+                    'data-pg="voices"',
                   )
-                    .map(
-                      (m, i) =>
-                        `<button class="md" data-set="speak:${i + 1}" aria-pressed="${on === i + 1}"><i></i><span>${m[0]}<small>${m[1]}</small></span>${i ? "" : "<em>Suggested</em>"}</button>`,
+                : ""
+            }${mine(on, 1)}<div class="lab">With your OpenRouter key</div>${
+              S.ai !== "OpenRouter"
+                ? link(
+                    "OpenRouter",
+                    "Add a key to choose from its models",
+                    "",
+                    'data-pg="key"',
+                  )
+                : failed
+                  ? `<p class="tip w">Couldn’t load the models. Check your internet connection.</p><div class="two" style="padding:4px 0 8px">${b1("Try again", 'data-pg="speak"')}</div>`
+                  : `<input class="find" placeholder="Search models" aria-label="Search models"><div style="height:6px"></div>${VOICES.slice(
+                      1,
                     )
-                    .join(
-                      "",
-                    )}<p class="tip">${on ? `What Opensky says goes to OpenRouter and ${VOICES[on][2]}. OpenRouter charges for it.` : "If you pick one, what Opensky says goes to OpenRouter and the company that runs the model. OpenRouter charges for it."}</p>`
+                      .map(
+                        (m, i) =>
+                          `<button class="md" data-set="speak:${i + 1}" aria-pressed="${on === i + 1}"><i></i><span>${m[0]}<small>${m[1]}</small></span>${i ? "" : "<em>Suggested</em>"}</button>`,
+                      )
+                      .join(
+                        "",
+                      )}<p class="tip">${VOICES[on] && on ? `What Opensky says goes to OpenRouter and ${VOICES[on][2]}. OpenRouter charges for it.` : "If you pick one, what Opensky says goes to OpenRouter and the company that runs the model. OpenRouter charges for it."}</p>`
             }`,
             "voice",
           );
@@ -5672,6 +5763,10 @@
           S.sv = 1;
           V.chatgpt();
         },
+        claude() {
+          S.sv = 1;
+          V.claude();
+        },
         signed: () => go(V.signed),
         local() {
           S.sv = 1;
@@ -5860,6 +5955,11 @@
             S.model = b.querySelector("span").firstChild.textContent;
           return V.daily("settings");
         }
+        if (b.dataset.own) {
+          const [k, id] = b.dataset.own.split(":");
+          S.set[k] = id;
+          return V.daily("settings");
+        }
         if (b.dataset.seg) {
           const [k, v] = b.dataset.seg.split(":");
           S.set[k] = v;
@@ -6009,6 +6109,14 @@
           pair: ["Gemini 3.8 Live", "GPT-6.1 Terra"],
           set: { ...S.set, ...set },
         });
+      const claude = (set) =>
+        Object.assign(S, {
+          ai: "Claude",
+          model: "Claude Sonnet 5.6",
+          live: false,
+          liveOk: false,
+          set: { ...S.set, ...set },
+        });
       const google = () =>
         Object.assign(S, {
           ai: "Google",
@@ -6093,8 +6201,8 @@
           [
             [
               "ai",
-              "Four ways",
-              "One recommendation, three alternatives.",
+              "Five ways",
+              "One recommendation, four alternatives.",
               () => at("ai"),
             ],
             [
@@ -6117,6 +6225,24 @@
                 await until(".browser");
                 press("[data-a=signed]");
                 await until(() => !$("#nx").disabled);
+              },
+            ],
+            [
+              "claude",
+              "Claude: ready",
+              "Claude Code signs in by itself. Opensky only learns that it worked.",
+              () => {
+                at("ai");
+                A.claude();
+              },
+            ],
+            [
+              "claude-missing",
+              "Claude Code isn’t here",
+              "Says what it is and who makes it, and links to the guide.",
+              () => {
+                at("ai");
+                V.claude("missing");
               },
             ],
             [
@@ -6627,7 +6753,7 @@
             [
               "settings-switch",
               "Switch AI",
-              "The same four ways as setup.",
+              "The same five ways as setup.",
               () => sett("switch"),
             ],
             [
@@ -6642,6 +6768,15 @@
               "Only with ChatGPT. On Linux it starts this way.",
               () => {
                 S.set.away = 1;
+                sett("voice");
+              },
+            ],
+            [
+              "settings-voice-mixed",
+              "Voice with three companies",
+              "One hears, another thinks and a third speaks. Each is named.",
+              () => {
+                claude({ speech: "dg", speak: "sv4" });
                 sett("voice");
               },
             ],
@@ -6691,6 +6826,24 @@
               },
             ],
             [
+              "settings-speech-service",
+              "Speech to text by Deepgram",
+              "Works with any AI. Its own key is one row below.",
+              () => {
+                claude({ speech: "dg" });
+                sett("speech");
+              },
+            ],
+            [
+              "settings-key",
+              "A key for a voice service",
+              "Says what the company gets before they paste anything.",
+              () => {
+                claude();
+                sett("key");
+              },
+            ],
+            [
               "settings-speech-off",
               "Speech models didn’t load",
               "This computer still works, and Try again is right there.",
@@ -6714,6 +6867,15 @@
               "Names who receives the words, and that it costs money.",
               () => {
                 router({ speak: 1 });
+                sett("speak");
+              },
+            ],
+            [
+              "settings-speak-service",
+              "Spoken replies by Sarvam",
+              "Works with any AI. The voice and the key are rows of their own.",
+              () => {
+                claude({ speak: "sv4" });
                 sett("speak");
               },
             ],

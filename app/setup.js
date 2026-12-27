@@ -33,6 +33,7 @@ const heights = {
   voice: 0.12,
   ai: 0.24,
   chatgpt: 0.24,
+  claude: 0.24,
   local: 0.24,
   key: 0.24,
   server: 0.24,
@@ -53,6 +54,7 @@ const path = () => [
 const place = {
   voice: "mic",
   chatgpt: "ai",
+  claude: "ai",
   local: "ai",
   key: "ai",
   server: "ai",
@@ -362,6 +364,13 @@ const screens = {
           tr("Best for most people"),
         ),
         way(
+          "plan",
+          "chat",
+          tr("Use Claude"),
+          tr("With the plan you have, through Claude Code."),
+          "claude",
+        ),
+        way(
           "",
           "here",
           tr("Keep it on {computer}", { computer: here() }),
@@ -492,6 +501,109 @@ const screens = {
       next.focus();
     } catch (error) {
       if (current()) go("chatgpt", reason(error));
+    }
+  },
+  // Claude Code belongs to Anthropic and signs in by itself. Opensky only asks
+  // it whether that worked, and never adds or changes it.
+  async claude() {
+    if (trouble) {
+      const missing = trouble === "missing";
+      show(
+        copy(
+          tr("Claude isn’t connected yet"),
+          tr(
+            missing
+              ? "Opensky reaches your plan through Claude Code, a program from Anthropic. Install it with the guide, then try again."
+              : "Nothing has changed. You can try again or choose another way.",
+          ),
+          true,
+        ),
+        h(
+          ".card.in.d2",
+          null,
+          missing
+            ? line(
+                "no",
+                "Claude Code",
+                tr("Not on {computer} yet", { computer: here() }),
+              )
+            : line("no", tr("Sign in"), tr(trouble)),
+        ),
+        foot(
+          missing
+            ? link(tr("Open the guide"), () => sky.invoke("getKey", "claude"))
+            : link(tr("Choose another way"), () => go("ai")),
+          primary(tr("Try again"), () => go("claude")),
+        ),
+      );
+      return;
+    }
+    const find = line("go", tr("Find Claude Code"), tr("Made by Anthropic"));
+    const sign = line("", tr("Sign in"), tr("Opens in your browser"));
+    const pick = line(
+      "",
+      tr("Pick a model on your plan"),
+      tr("Needs to see the screen and answer quickly"),
+    );
+    const next = primary(tr("Use Claude"), null, { disabled: true });
+    show(
+      copy(
+        tr("Connecting Claude"),
+        tr("Your sign-in stays in Claude Code. Opensky never sees it."),
+        true,
+      ),
+      h(".card.in.d2", null, find, sign, pick),
+      foot(next),
+    );
+    const mine = token;
+    const current = () => mine === token;
+    try {
+      let about = await sky.invoke("claude", false);
+      if (!current()) return;
+      if (!about.installed) return go("claude", "missing");
+      find.state("ok", tr("Found"));
+      if (!about.signedIn) {
+        sign.state("go", tr("Waiting for you"));
+        about = await sky.invoke("claude", true);
+        if (!current()) return;
+      }
+      if (!about.signedIn)
+        throw Error("Sign in to Claude in Opensky Settings.");
+      sign.state("ok", tr("Signed in"));
+      const best = claudeModels.find((m) => about.models.includes(m.id));
+      if (!best)
+        throw Error("Your plan has no model that can see the screen yet.");
+      pick.state("ok", best.name);
+      view.querySelector("h1").textContent = tr("Claude is ready");
+      $("sub").textContent = tr(
+        "Opensky picked {model}. You can change it in Settings.",
+        { model: best.name },
+      );
+      next.onclick = async () => {
+        if (!current() || next.disabled) return;
+        next.disabled = true;
+        next.textContent = tr("Checking…");
+        try {
+          const saved = await sky.invoke("connect", {
+            connection: "claude",
+            model: best.id,
+          });
+          if (!current()) return;
+          if (!saved) {
+            next.disabled = false;
+            next.textContent = tr("Use Claude");
+            return;
+          }
+          prefs = saved;
+          after();
+        } catch (error) {
+          if (current()) go("claude", reason(error));
+        }
+      };
+      next.disabled = false;
+      next.focus();
+    } catch (error) {
+      if (current()) go("claude", reason(error));
     }
   },
   async local() {
