@@ -23,10 +23,25 @@ module.exports = async function checkPhone({
   const originalFetch = global.fetch;
   const voiceBefore = saved().voice !== false;
   const heard = [];
+  // What the phone's owner says next, what the AI answers and what it was asked.
+  const words = [];
+  const answers = [];
+  const asked = [];
   global.fetch = async (address, options) => {
     if (String(address).endsWith("/audio/transcriptions")) {
       heard.push(JSON.parse(options.body));
-      return Response.json({ text: "What changed in my budget?" });
+      return Response.json({
+        text: words.shift() ?? "What changed in my budget?",
+      });
+    }
+    if (answers.length && String(address).endsWith("/chat/completions")) {
+      const { content } = JSON.parse(options.body).messages.at(-1);
+      asked.push(
+        content.find?.((part) => part.type === "text").text ?? content,
+      );
+      return Response.json({
+        choices: [{ message: { content: answers.shift() } }],
+      });
     }
     return onlyHere(originalFetch)(address, options);
   };
@@ -158,6 +173,53 @@ module.exports = async function checkPhone({
     assert.equal(heard.length, 1);
     assert.equal(await run("microphones"), 0);
     await carried;
+
+    // A pause shows its button on the phone, and the phone's microphone stays on.
+    answering.text = "";
+    const speak = async (text) => {
+      words.push(text);
+      const before = heard.length;
+      await inPhone("speakUp(0.4)");
+      await wait(1500);
+      await inPhone("speakUp(0)");
+      await until(() => heard.length > before, "the words from the phone", 10);
+    };
+    const pauses = () =>
+      message("state", (m) => m.carry === "Carry on" && m.voice);
+    const task = "Put my screenshots in a folder";
+    const again =
+      "Carry on with this request. Part of it may already be done, so look at the screen first: " +
+      task;
+    answers.push("Paused · You took control");
+    await speak(task);
+    await pauses();
+    assert.equal(await run("mode"), "paused");
+    await check('$("words").scrollWidth <= $("words").clientWidth');
+    assert.match(asked[0], new RegExp(task));
+    await picture("phone-paused");
+    // A touch on the phone presses the button of the bar.
+    answers.push("Paused · The target changed. Ask again.");
+    await say({ t: "carry" });
+    await until(() => asked.length === 2, "the request to go on by touch");
+    assert(asked[1].includes(again), asked[1]);
+    await pauses();
+    assert.equal(await run('$("sheet").dataset.kind'), "notice");
+    // A cough doesn't take the pause away, and “carry on” out loud goes on.
+    await speak("");
+    await pauses();
+    answers.push("Paused · You took control");
+    await speak("Carry on.");
+    await until(() => asked.length === 3, "the request to go on by voice");
+    assert(asked[2].includes(again), asked[2]);
+    await pauses();
+    // Stop ends the pause, so a late touch finds nothing to press.
+    await say({ t: "stop" });
+    await message("state", (m) => !m.carry && !m.voice && m.mode === "idle");
+    await say({ t: "carry" });
+    await wait(500);
+    assert.equal(asked.length, 3);
+    assert.equal(await run("!voice && !busy && microphones === 0"), true);
+    console.log("Carrying on from a phone by touch and by voice passed");
 
     // Its voice comes out of the phone and not of this computer.
     assert(

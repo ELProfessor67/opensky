@@ -306,6 +306,64 @@ test("ChatGPT binds a shared reference and never replans an invalid batch that c
   bot.close();
 });
 
+test("ChatGPT saves a note only when Opensky offers that", async () => {
+  const saved = [];
+  const { bot } = client(Mock, {
+    saveNote: (args) => (saved.push(args), "Saved."),
+  });
+  await bot.ask("My name is Ali");
+  const { messages } = bot.server;
+  assert.deepEqual(
+    messages
+      .find((m) => m.method === "thread/start")
+      .p.dynamicTools.map(({ name }) => name),
+    ["desktop", "remember"],
+  );
+  const note = { note: "Their name is Ali", replaces: 0 };
+  const event = desktopCall(1, { action: "wait" });
+  event.params.tool = "remember";
+  event.params.arguments = note;
+  await bot.receive(event);
+  assert.deepEqual(saved, [note]);
+  assert.match(messages.at(-1).result.contentItems[0].text, /Saved/);
+  bot.close();
+});
+
+test("an answer before a note is shown at once, and nothing after it can act", async () => {
+  const done = [],
+    acts = [];
+  const { bot } = client(Mock, {
+    saveNote: () => "Saved.",
+    act: async (steps) => void acts.push(steps),
+    done: (text) => done.push(text),
+  });
+  await bot.ask("My name is Ali");
+  const { messages } = bot.server;
+  const { id: turnId } = bot.current;
+  const { threadId } = bot;
+  await bot.receive({
+    method: "item/completed",
+    params: {
+      threadId,
+      turnId,
+      item: { type: "agentMessage", text: "Hi Ali." },
+    },
+  });
+  const event = desktopCall(1, { action: "wait" });
+  event.params.tool = "remember";
+  event.params.arguments = { note: "Name: Ali", replaces: 0, finished: true };
+  await bot.receive(event);
+  assert.deepEqual(done, ["Hi Ali."]);
+  await bot.receive(desktopCall(2, { action: "wait" }));
+  assert.equal(messages.at(-1).result.success, false);
+  assert.deepEqual(acts, []);
+  // The next request ends that turn first.
+  await bot.ask("What’s next?");
+  assert.ok(messages.some((m) => m.method === "turn/interrupt"));
+  assert.equal(bot.ending, null);
+  bot.close();
+});
+
 test("ChatGPT can inspect a region without input and acts on the new full frame", async () => {
   const full = screenshot("blue");
   const detail = screenshot("red");

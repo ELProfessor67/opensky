@@ -55,7 +55,10 @@ function wantedWidth() {
   if (mode === "listening" && !shownWords()) return 190;
   const style = getComputedStyle(input);
   measure.font = style.font || style.fontSize + " sans-serif";
-  const extra = { listening: 180, paused: 88 + $("carry").offsetWidth };
+  // Stop is next to it while the microphone still listens.
+  const stops = $("stop").hidden ? 0 : $("stop").offsetWidth + 10;
+  const paused = 88 + $("carry").offsetWidth + stops;
+  const extra = { listening: 180, paused };
   return Math.min(
     400,
     Math.max(
@@ -93,6 +96,14 @@ screen.addEventListener?.("change", fit);
 // While the phone is the microphone, the bar says so.
 const shownWords = () =>
   said || (mode === "listening" && prefs?.phones?.connected) || "";
+// The button that goes on with a paused request, while there is one. The phone
+// presses this same button, so a late touch there finds nothing to press.
+const carryButton = () =>
+  mode === "paused"
+    ? $("carry")
+    : $("sheet").hidden
+      ? null
+      : $("sheet").querySelector('[data-act="carry"]');
 // The phone shows what the bar shows. It's only to read, like the bar itself.
 let told;
 function tellPhone() {
@@ -103,7 +114,8 @@ function tellPhone() {
     : [...sheet.querySelectorAll(".reply, .sh, .sp2, .tip")]
         .map((node) => node.innerText ?? node.textContent)
         .join("\n");
-  const state = { t: "state", mode, said: said || hint, reply, voice };
+  const carry = carryButton()?.textContent.trim() ?? "";
+  const state = { t: "state", mode, said: said || hint, reply, voice, carry };
   const text = JSON.stringify(state);
   if (text === told) return;
   told = text;
@@ -289,8 +301,8 @@ function notice({
 }) {
   mode = "idle";
   said = "";
-  const button = (kind, b) =>
-    btn(kind, b.label, () => {
+  const button = (kind, b) => {
+    const made = btn(kind, b.label, () => {
       if (request !== undefined) {
         if (request !== updateRequest) return;
         answerUpdate(b.act);
@@ -302,6 +314,9 @@ function notice({
       else if (b.act === "mic") sky.invoke("permissions", "mic").catch(fail);
       else sky.send("next", b.act);
     });
+    made.dataset.act = b.act;
+    return made;
+  };
   const buttons = [left && button("sec", left), right && button("pri", right)];
   openSheet(
     "notice",
@@ -356,7 +371,17 @@ function endSpeaking(problem) {
   announce(problem);
   fit();
 }
-function finish({ kind, text, notice: problem, aloud: speaks }) {
+// A pause that still waits. A cough or a door must not take it away.
+let held;
+function showHeld() {
+  finish(held);
+  if (voice && mode === "idle") show("listening");
+}
+function finish(result) {
+  const { kind, text, notice: problem, aloud: speaks } = result;
+  if (kind === "missed" && held) return showHeld();
+  held =
+    kind === "paused" || problem?.right?.act === "carry" ? result : undefined;
   clearTimeout(startErrorTimer);
   aloud = undefined;
   if (speaks) return sayReply({ kind, text });
@@ -437,12 +462,13 @@ function stopListening() {
   reset();
   sky.send("stop");
 }
-async function startVoice(automatic, trialId) {
+async function startVoice(automatic, trialId, keep) {
   const v = version;
   const session = await sky.invoke("voice", automatic, trialId);
   if (v !== version || !session) return;
   voice = true;
-  show("listening");
+  if (keep && held) showHeld();
+  else show("listening");
   // A video or a call can come out of the speakers next to the microphone.
   // “all” takes out what any app on this computer plays, so that it isn't taken
   // for a request. It's a wish: without it, the browser does what it can.
@@ -535,13 +561,13 @@ let starting;
 // Stop clears the bar before a startup error shows. Only a new message or
 // request may replace that error.
 let startErrorTimer;
-async function beginVoice(automatic = false, trialId) {
+async function beginVoice(automatic = false, trialId, keep) {
   if (lesson || starting === version) return;
   clearTimeout(startErrorTimer);
   if ($("sheet").dataset.kind === "offer") closeSheet();
   const requested = (starting = version);
   try {
-    await startVoice(automatic, trialId);
+    await startVoice(automatic, trialId, keep);
   } catch (e) {
     // Stop can close the AudioContext while addModule is still loading.
     // A cancelled start must never shut down the next recording.
@@ -583,6 +609,7 @@ function typeInstead(e) {
   if (e.metaKey || e.ctrlKey || e.altKey || [...e.key].length !== 1) return;
   if (e.key === " " && e.target.closest?.("button")) return;
   e.preventDefault();
+  held = undefined;
   if (paused) show("idle");
   // After a pause the microphone can still be on.
   if (!paused || voice) {
@@ -880,6 +907,7 @@ sky.on("ui", async (name, data) => {
       break;
     case "opened":
       // Opening the bar again starts something new.
+      held = undefined;
       if (mode === "paused") show("idle");
       opened = true;
       listenOnOpen();
@@ -913,8 +941,17 @@ sky.on("ui", async (name, data) => {
     case "status":
       clearTimeout(startErrorTimer);
       if (mode === "waiting" || mode === "recording") break;
+      // The pause stays in sight while the microphone opens again.
+      if (held && starting !== undefined) break;
       if (voice) waiting = false;
       show("working", data);
+      break;
+    case "unpaused":
+      held = undefined;
+      break;
+    case "resume":
+      // Listens for “carry on” and leaves the pause where it is.
+      if (!voice) beginVoice(true, undefined, true);
       break;
     case "listening":
       if (voice) show("listening");
@@ -940,6 +977,10 @@ sky.on("ui", async (name, data) => {
     case "phone":
       if (data.t === "show") {
         if (!$("settings").hidden) closeSettings();
+        break;
+      }
+      if (data.t === "carry") {
+        carryButton()?.click();
         break;
       }
       await phoneLink.take(data);
@@ -979,6 +1020,12 @@ sky.on("ui", async (name, data) => {
       }
       break;
     case "reset":
+      // Stop also ends a pause, so there's nothing left to carry on.
+      if (data && carryButton()) {
+        if (mode === "paused") show("idle");
+        else closeSheet();
+      }
+      held = undefined;
       reset();
       break;
     case "release":

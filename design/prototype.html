@@ -4673,6 +4673,14 @@
               '</div><div class="said"><b>Put my screenshots in a folder</b><p>Moving 9 screenshots</p></div><div class="sp"></div>' +
               keys4(),
           ),
+        paused: () =>
+          ph(
+            linked +
+              '<div class="sp"></div><div class="orb">' +
+              I.mic +
+              '</div><div class="said"><b>Paused. You took over.</b></div><div class="sp"></div><button class="btn pri" style="margin-bottom:20px">Carry on</button>' +
+              keys4(),
+          ),
         muted: () =>
           ph(
             linked +
@@ -5157,7 +5165,7 @@
         more() {
           return page(
             "More",
-            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How Opensky should work with you", "", 'data-pg="inst"')}${line("One window only", S.set.one ? "Focus the window, open the bar with your shortcut and type “use this window”." : "Keep other windows out of view.", sw(S.set.one, "one", "One window only"))}${line("Slower mouse", "So you can follow along", sw(S.set.slow, "slow", "Slower mouse"))}${line("Share button names", "Helps your AI find things. Names can include private text.", sw(S.set.names, "names", "Share button names"))}${link("Updates", "Up to date", "", 'data-pg="upd"')}${link("Set up again", "", "", 'data-go="welcome"')}`,
+            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How Opensky should work with you", "", 'data-pg="inst"')}${link("Memory", "3 notes", "", 'data-pg="memory"')}${line("One window only", S.set.one ? "Focus the window, open the bar with your shortcut and type “use this window”." : "Keep other windows out of view.", sw(S.set.one, "one", "One window only"))}${line("Slower mouse", "So you can follow along", sw(S.set.slow, "slow", "Slower mouse"))}${line("Share button names", "Helps your AI find things. Names can include private text.", sw(S.set.names, "names", "Share button names"))}${link("Updates", "Up to date", "", 'data-pg="upd"')}${link("Set up again", "", "", 'data-go="welcome"')}`,
           );
         },
         cmds() {
@@ -5184,6 +5192,56 @@
           return page(
             "Instructions",
             `<textarea class="area" aria-label="Instructions" placeholder="For example: use metric units, and keep emails short.">Keep emails short and friendly. Use metric units.</textarea><p class="tip">Sent to ${S.ai} with your requests. Don’t put passwords here.</p><div class="two" style="padding:4px 0 8px">${b2("Save", 'data-pg="more"')}</div>`,
+            "more",
+          );
+        },
+        memory() {
+          const k = S.set.memory;
+          const on = k !== "off";
+          if (k === "forget")
+            return page(
+              "Memory",
+              '<b class="sh" style="display:block;padding-top:6px">Forget everything?</b><p class="sp2">Opensky forgets all notes and earlier requests. You can’t undo this.</p><div class="two" style="padding:4px 0 8px">' +
+                b1("Cancel", "") +
+                b2("Forget everything", "") +
+                "</div>",
+              "more",
+            );
+          const notes =
+            k === "empty"
+              ? []
+              : [
+                  "Their name is Sam",
+                  "Work email is in the Chrome profile Office",
+                  "In Sheets, paste with Ctrl + Shift + V. Ctrl + V breaks the format.",
+                ];
+          return page(
+            "Memory",
+            line(
+              "Remember things",
+              on
+                ? `Your name, your accounts and what worked. Saved on ${here()}.`
+                : "Off. Nothing new is saved, and nothing here is sent.",
+              sw(on, "memoryOn", "Remember things"),
+            ) +
+              notes
+                .map((text) =>
+                  line(
+                    text,
+                    "",
+                    `<button class="rnd" aria-label="Forget: ${text}">${I.close}</button>`,
+                  ),
+                )
+                .join("") +
+              (notes.length
+                ? line("Earlier requests", "The last 10, in a few words", "")
+                : "") +
+              (on
+                ? `<input class="find" placeholder="For example: my name is Sam" aria-label="Something to remember"><div class="two" style="padding:8px 0 6px">${b1("Add", "")}</div><p class="tip">Sent to ${S.ai} with your requests. Don’t put passwords here.</p>`
+                : "") +
+              (notes.length
+                ? `<div class="two" style="padding:4px 0 8px">${b1("Forget everything", "")}</div>`
+                : ""),
             "more",
           );
         },
@@ -7029,6 +7087,39 @@
               () => sett("inst"),
             ],
             [
+              "settings-memory",
+              "Memory",
+              "Everything it knows, and one press to forget each thing.",
+              () => sett("memory"),
+            ],
+            [
+              "settings-memory-empty",
+              "Memory: nothing yet",
+              "It learns by itself. Writing something down is optional.",
+              () => {
+                S.set.memory = "empty";
+                sett("memory");
+              },
+            ],
+            [
+              "settings-memory-off",
+              "Memory off",
+              "Notes stay until you forget them, but nobody gets them.",
+              () => {
+                S.set.memory = "off";
+                sett("memory");
+              },
+            ],
+            [
+              "settings-memory-forget",
+              "Memory: forget everything",
+              "It can’t be undone, so it asks once.",
+              () => {
+                S.set.memory = "forget";
+                sett("memory");
+              },
+            ],
+            [
               "settings-updates",
               "Updates",
               "The version, when it last checked, one button.",
@@ -7079,6 +7170,13 @@
               "Talking",
               "Your words, then what Opensky is doing.",
               () => PHONE.talk(),
+              "win",
+            ],
+            [
+              "phone-paused",
+              "Paused",
+              "The same button as in the bar. Saying “carry on” works too.",
+              () => PHONE.paused(),
               "win",
             ],
             [

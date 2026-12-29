@@ -76,6 +76,10 @@ object Remote {
     var listening = false
         private set
 
+    /** The words on the computer's button that goes on with a paused request, or nothing. */
+    var carry = ""
+        private set
+
     var near: Boolean? = null
         private set
 
@@ -273,6 +277,7 @@ object Remote {
                 said = message.optString("said")
                 reply = message.optString("reply")
                 listening = message.optBoolean("voice")
+                carry = message.optString("carry")
             }
             "watching" -> {
                 watching = message.optBoolean("on")
@@ -316,6 +321,13 @@ object Remote {
 
     fun stop() = direct(JSONObject().put("t", "stop"))
 
+    /** The computer presses its own button, if it still shows one. */
+    fun carryOn() {
+        carry = ""
+        direct(JSONObject().put("t", "carry"))
+        changed()
+    }
+
     fun listen() {
         call?.muted = false
         direct(JSONObject().put("t", "listen"))
@@ -349,6 +361,7 @@ object Remote {
         said = ""
         reply = ""
         listening = false
+        carry = ""
         changed()
         call?.close()
         call = null

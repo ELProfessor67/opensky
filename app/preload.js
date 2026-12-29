@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld("sky", {
         "voiceKey",
         "hearVoice",
         "phone",
+        "memory",
         "permissions",
         "testAccess",
         "shortcut",

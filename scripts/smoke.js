@@ -5,7 +5,7 @@ process.on("uncaughtException", (e) => {
 setTimeout(() => {
   console.error("Smoke timeout");
   process.exit(1);
-}, 60000).unref();
+}, 90000).unref();
 const {
   app,
   BrowserWindow,
@@ -155,6 +155,8 @@ const answering = { text: "" };
           }
           if (signal.aborted || !answering.heard) return;
         }
+        answering.told = this.preferences;
+        answering.noted = answering.note && this.saveNote?.(answering.note);
         this.done(answering.text);
       }
     };
@@ -984,6 +986,16 @@ app
       }
       console.log("Spoken replies passed");
     }
+
+    await require("./smoke-memory")({
+      bar,
+      run,
+      check,
+      open,
+      row,
+      answering,
+      saved,
+    });
 
     // The sound here is made up. Nothing this computer plays is heard.
     if (process.platform === "win32") {

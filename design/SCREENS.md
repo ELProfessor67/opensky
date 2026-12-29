@@ -2,7 +2,7 @@
 
 # Every screen
 
-150 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+155 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (18)
@@ -11,8 +11,8 @@
 - [The bar](#the-bar) (19)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (38)
-- [Phone app](#phone-app) (11)
+- [Settings](#settings) (42)
+- [Phone app](#phone-app) (12)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (17)
 - [Updates](#updates) (5)
@@ -658,6 +658,30 @@
 
 <img src="screens/settings-instructions.jpg" width="500" alt="Instructions" />
 
+### Memory
+
+`settings-memory` · Everything it knows, and one press to forget each thing.
+
+<img src="screens/settings-memory.jpg" width="500" alt="Memory" />
+
+### Memory: nothing yet
+
+`settings-memory-empty` · It learns by itself. Writing something down is optional.
+
+<img src="screens/settings-memory-empty.jpg" width="500" alt="Memory: nothing yet" />
+
+### Memory off
+
+`settings-memory-off` · Notes stay until you forget them, but nobody gets them.
+
+<img src="screens/settings-memory-off.jpg" width="500" alt="Memory off" />
+
+### Memory: forget everything
+
+`settings-memory-forget` · It can’t be undone, so it asks once.
+
+<img src="screens/settings-memory-forget.jpg" width="500" alt="Memory: forget everything" />
+
 ### Updates
 
 `settings-updates` · The version, when it last checked, one button.
@@ -701,6 +725,12 @@
 `phone-talk` · Windows · Your words, then what Opensky is doing.
 
 <img src="screens/phone-talk.jpg" width="500" alt="Talking" />
+
+### Paused
+
+`phone-paused` · Windows · The same button as in the bar. Saying “carry on” works too.
+
+<img src="screens/phone-paused.jpg" width="500" alt="Paused" />
 
 ### Muted
 

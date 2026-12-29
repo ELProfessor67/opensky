@@ -20,7 +20,7 @@ const {
   longPause,
 } = require("./commands");
 const { View, desktopTool } = require("./zoom");
-const { hearTool, secondsOf, heardEnough, mostHears } = require("./hear-tool");
+const { isNote, sideTools, runSideTool } = require("./side-tools");
 
 // This check only adds a hint to the displayed answer. Some gateways leave
 // a closing tool tag and an extra brace after the JSON. Never dispatch it.
@@ -191,20 +191,20 @@ class ChatCompletions {
       const seen = new Set();
       const view = new View(this);
       const past = [];
+      const used = {};
       let box,
         correctionRound,
-        hears = 0,
+        shown,
+        look = true,
         acted = false;
-      // The result of the first call. Only one runs at a time.
-      const respond = (message, calls, content) => {
-        messages.at(-1).content.splice(1);
+      // Only one call runs at a time, next to any notes it saved.
+      const respond = (message, calls, results) => {
         messages.push(
           message,
-          { role: "tool", tool_call_id: calls[0].id, content },
-          ...calls.slice(1).map(({ id }) => ({
+          ...calls.map(({ id }) => ({
             role: "tool",
             tool_call_id: id,
-            content: oneAtATime,
+            content: results.get(id) ?? oneAtATime,
           })),
         );
       };
@@ -215,8 +215,11 @@ class ChatCompletions {
       };
       for (let i = 0; i < maxRounds; i++) {
         // A correction keeps the original screen binding and input baseline.
-        if (i !== correctionRound) this.arm();
-        if (!dialogue && i !== correctionRound) {
+        // So does a note, which changes nothing on the screen.
+        const looks = look;
+        look = true;
+        if (looks) this.arm();
+        if (!dialogue && looks) {
           this.status("Looking…");
           const shot = await view.read(() => !turn.signal.aborted, box);
           if (turn.signal.aborted) return;
@@ -231,7 +234,8 @@ class ChatCompletions {
             ...(hint ? [{ type: "text", text: hint }] : []),
             { type: "image_url", image_url: { url } },
           ];
-          messages.push({ role: "user", content });
+          shown = { role: "user", content };
+          messages.push(shown);
         }
         this.status("Thinking…");
         const requestSignal = AbortSignal.any([
@@ -264,7 +268,7 @@ class ChatCompletions {
                 // From 500 on it's the server that failed, not the request.
                 (res.status < 500 ? ". Check model availability." : "."),
           );
-        let message, calls, answer, next;
+        let message, calls, first, answer, next;
         try {
           message = await this.read(
             res,
@@ -281,12 +285,15 @@ class ChatCompletions {
           if (message.reasoning_content) this.thinks = true;
           calls = callsIn(message, seen, label, [
             tool.name,
-            ...(this.hear ? [hearTool.name] : []),
+            ...sideTools(this).map(({ name }) => name),
           ]);
           if (calls.length) {
             if (dialogue) throw wrongCall();
-            if (calls[0].function.name !== hearTool.name)
-              next = view.resolve(readArguments(calls[0]).steps);
+            first = calls.find((call) => !isNote(call.function.name));
+            if (first && !readArguments(first))
+              throw wrongCall("Invalid tool arguments from " + label + ".");
+            if (first?.function.name === tool.name)
+              next = view.resolve(readArguments(first).steps);
           } else {
             const { content } = message;
             answer = typeof content === "string" && content.trim() && content;
@@ -310,15 +317,41 @@ class ChatCompletions {
           // Discard even a string that looks like steps. Only a fresh
           // tool call can supply actions, within the same round limit.
           correctionRound = i + 1;
+          look = false;
           const size = box ? "one step" : `1 to ${maxSteps} steps`;
           const reason = error.hint
             ? ` ${error.message.replace(/\.$/, "")}. ${error.hint}`
             : "";
+          // After a note, the last message is its result.
+          if (messages.at(-1).role === "tool")
+            messages.push({ role: "user", content: [] });
           messages.at(-1).content.push({
             type: "text",
             text: `Nothing ran in your last call.${reason} Do not repeat earlier actions. Send a steps array with ${size} in the next desktop call, or answer in text if no action is needed.`,
           });
           continue;
+        }
+        const results = new Map();
+        let finished = false;
+        for (const call of calls) {
+          if (!isNote(call.function.name)) continue;
+          const args = readArguments(call) ?? {};
+          finished ||= args.finished === true;
+          results.set(
+            call.id,
+            await runSideTool(this, call.function.name, args, used),
+          );
+        }
+        if (calls.length && !first) {
+          const { content } = message;
+          // The answer came along, so nobody waits for another reply.
+          if (finished && typeof content === "string" && content.trim())
+            answer = content;
+          else {
+            respond(message, calls, results);
+            look = false;
+            continue;
+          }
         }
         if (answer) {
           this.unfinished = null;
@@ -333,14 +366,18 @@ class ChatCompletions {
         }
         if (!next) {
           box = undefined;
-          const heard =
-            hears++ < mostHears
-              ? await this.hear(secondsOf(readArguments(calls[0])), turn.signal)
-              : heardEnough;
+          const result = await runSideTool(
+            this,
+            first.function.name,
+            readArguments(first),
+            used,
+            turn.signal,
+          );
           if (turn.signal.aborted) return;
           // The person was asked something instead. Their answer starts over.
-          if (!heard) return void (this.unfinished = null);
-          respond(message, calls, heard);
+          if (!result) return void (this.unfinished = null);
+          shown.content.splice(1);
+          respond(message, calls, results.set(first.id, result));
           continue;
         }
         box = next.box;
@@ -359,7 +396,8 @@ class ChatCompletions {
         if (!box && !view.unsent) acted = true;
         // Scrolling on is no sign of trouble. One more item in the cart is.
         if (!view.unsent && steps.some(leavesTraces)) past.push(steps);
-        respond(message, calls, result || "Executed");
+        shown.content.splice(1);
+        respond(message, calls, results.set(first.id, result || "Executed"));
       }
       throw Error(longPause);
     } catch (e) {
@@ -380,10 +418,10 @@ class ChatCompletions {
       messages,
       tools: dialogue
         ? undefined
-        : [
-            { name, description, parameters },
-            ...(this.hear ? [hearTool] : []),
-          ].map((fn) => ({ type: "function", function: fn })),
+        : [{ name, description, parameters }, ...sideTools(this)].map((fn) => ({
+            type: "function",
+            function: fn,
+          })),
       ...this.options?.(),
     };
   }

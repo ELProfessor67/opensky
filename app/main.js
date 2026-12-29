@@ -55,6 +55,7 @@ const {
   languageCode,
   languageInstructions,
   spokenStop,
+  spokenCarry,
   whisperLanguage,
 } = require("./languages");
 const { LocalCommands, folders, programs, validate } = require("./commands");
@@ -194,6 +195,13 @@ const { paste } = require("./paste");
 const { createShare, WorkScreen } = require("./share");
 const { Phones, readPhones, writePhones } = require("./phone/phones");
 const { iceServers, qrRows, relays } = require("./phone/setup");
+const {
+  readMemory,
+  changeNote,
+  noteResult,
+  addRecent,
+  memoryInstructions,
+} = require("./memory");
 const { capturesOff } = require("./windows-capture");
 const { Login, LOGIN_FLAG } = require("./login");
 const { trustSystem } = require("./certificates");
@@ -371,6 +379,8 @@ async function listenThroughPhone() {
 function phoneAsked({ t, on }) {
   if (t === "stop") stop();
   else if (t === "listen") listenThroughPhone();
+  // The bar presses its own button, if it still shows one.
+  else if (t === "carry") ui("phone", { t: "carry" });
   else if (t === "screen") watchFromPhone(on === true);
 }
 function watchFromPhone(on) {
@@ -426,11 +436,7 @@ const status = (text) => {
 function end(kind, data, aloud = false) {
   // On a desktop that Opensky doesn't support, its own dialogs look like the
   // person taking over. Carrying on would only bring back the same dialog.
-  if (
-    driver.unsupported &&
-    !waylandOnly &&
-    (kind === "paused" || (kind === "notice" && data.right?.act === "carry"))
-  ) {
+  if (driver.unsupported && !waylandOnly && offersMore(kind, data)) {
     kind = "notice";
     data = {
       title: tr("That didn’t work"),
@@ -438,6 +444,7 @@ function end(kind, data, aloud = false) {
       right: { label: tr("OK"), act: "dismiss" },
     };
   }
+  if (offersMore(kind, data)) waitingRequest = request;
   ui("end", {
     kind,
     ...(kind === "notice"
@@ -459,8 +466,19 @@ const trace = (text, values) => {
 // even a bare "click" is a numbered selection. Once the badges disappear
 // a retry must never turn it into a plain click or a request to the AI.
 let request,
+  // The one that a pause left behind. Listening forgets the request, and
+  // “carry on” said out loud still needs it.
+  waitingRequest,
   acted = false;
+const offersMore = (kind, data) =>
+  kind === "paused" || (kind === "notice" && data.right?.act === "carry");
+function forgetPause() {
+  waitingRequest = undefined;
+  ui("unpaused");
+}
 function rememberRequest(text) {
+  forgetPause();
+  learned = [];
   request = {
     text,
     number: numberCommand(text, numbers.active, config.language),
@@ -1055,6 +1073,7 @@ function change(name, value) {
     [
       "language",
       "preferences",
+      "remember",
       "speed",
       "localVoice",
       "routerSpeech",
@@ -1103,6 +1122,12 @@ function settings() {
     spokenVoice: spokenAway() && (config.spokenVoice || ""),
     spokenLabel: spokenAway() && (config.spokenLabel || ""),
     phones: phoneSettings(),
+    memory: {
+      on: remembers(),
+      learns: learns(),
+      notes: readMemory(config.memory).notes,
+      recent: readMemory(config.memory).recent.length,
+    },
     // Left out where Opensky can't hear what this computer plays.
     hearComputer: canHearComputer() ? !!config.hearComputer : undefined,
     // What it goes back to without that model.
@@ -1173,6 +1198,64 @@ const hearAway = (clip, language, signal) =>
     signal,
     tr: trace,
   });
+const remembers = () => config.remember !== false;
+// These answer in words and take one request at a time, so they can save a note
+// before they finish. The others only read what's there.
+const learns = () =>
+  remembers() &&
+  !isLive(provider()) &&
+  !["here", "ollama", "studio", "minicpm"].includes(provider());
+// Notes that this request added or removed. The answer says so.
+let learned = [];
+// The AI saves a note while it works on a request.
+function saveNote(args, client) {
+  if (!learns()) return "Memory is turned off. Nothing was saved.";
+  const result = changeNote(readMemory(config.memory), args);
+  if (result.memory) {
+    write({ ...config, memory: result.memory });
+    learned.push(
+      result.forgot
+        ? tr("Forgotten: {note}", { note: result.forgot })
+        : tr("Remembered: {note}", { note: result.saved }),
+    );
+    client.preferences = aboutThem(provider());
+    refreshSettings();
+  }
+  return noteResult(result);
+}
+// Keeps a finished request in a few words, for the next conversation.
+function keepRecent(asked, said) {
+  if (!learns() || !asked) return;
+  write({
+    ...config,
+    memory: addRecent(readMemory(config.memory), {
+      at: Date.now(),
+      ai: provider(),
+      asked,
+      said,
+    }),
+  });
+}
+// Everything an AI is told before the first request.
+const aboutThem = (mode) =>
+  [
+    languageInstructions(config.language),
+    config.preferences,
+    remembers() &&
+      memoryInstructions(readMemory(config.memory), {
+        ai: mode,
+        saves: learns(),
+      }),
+    canHearComputer()
+      ? "You can’t hear what this computer plays, such as a video, music or a call, unless you call hear_computer. Call it if they ask about that sound or whether you can hear it, even if it didn’t work before. Never guess what was said in it."
+      : "You only get what the person says. You can’t hear what this computer plays, such as a video, music or a call. If they ask, say so. Never guess what was said in it.",
+    spokenAway() &&
+      "Your answers are also read out loud. Write the whole answer in one language, in its usual script, and never switch partway. Start with the result, in one or two short plain sentences. When a task is finished, say what you did. If you can’t tell what the person means and a wrong guess would be hard to undo, ask one short question instead.",
+    windowOnly.active &&
+      "Only the selected window is shared. Use single native buttons at their centers, plain text or navigation keys. Use Page Up and Page Down to scroll. No global shortcuts, pointer gestures, app launches, clipboard or recording.",
+  ]
+    .filter(Boolean)
+    .join("\n");
 // Only Windows hands out the sound of all apps, and only a connection that
 // answers in text can ask for it. One window only means just that window.
 function canHearComputer() {
@@ -1546,6 +1629,34 @@ setupHandler("voiceKey", async (event, service, value) => {
   delete voiceLists[service];
   stop();
   refreshSettings();
+  return settings();
+});
+// Only a click in the bar's own Settings changes the memory from outside a
+// request. The next request starts a new conversation, so what was forgotten
+// doesn't live on in the old one.
+setupHandler("memory", (event, action, value) => {
+  if (!fromBar(event)) throw Error("Unknown window.");
+  const memory = readMemory(config.memory);
+  let next;
+  if (action === "clear") next = readMemory({ next: memory.next });
+  else if (["add", "forget"].includes(action)) {
+    const { problem, memory: changed } = changeNote(
+      memory,
+      action === "add"
+        ? { note: value }
+        : { replaces: Number.isSafeInteger(value) ? value : -1 },
+    );
+    if (problem === "secret")
+      throw Error("That looks like a password or a long number.");
+    if (problem === "full")
+      throw Error("Memory is full. Forget something first.");
+    next = changed;
+  } else throw Error("That setting couldn’t be changed.");
+  if (next) {
+    write({ ...config, memory: next });
+    stop();
+    refreshSettings();
+  }
   return settings();
 });
 // Settings plays the chosen voice. The same button ends it.
@@ -2452,6 +2563,14 @@ function cancel({ keepWarm = true } = {}) {
   if (!numbers.active) clearOverlay();
 }
 function stop(message = "") {
+  const byPhone =
+    busy &&
+    voice &&
+    !!phones?.linked &&
+    !hearsDirectly() &&
+    // Listening would take the keyboard out of the bar there.
+    !(linux && bar.isFocused());
+  waitingRequest = undefined;
   const blocked = message && guard.blocked && guard.reason;
   windowOnly.clear();
   candidate = undefined;
@@ -2476,11 +2595,14 @@ function stop(message = "") {
   visibility?.restore(false);
   presence?.setToolTip("Opensky");
   globalShortcut.unregister("Escape");
-  ui("reset");
+  ui("reset", !message);
   if (blocked) {
     request = null;
     end("notice", unsure(tr, blocked, false));
   } else if (message) problem(message);
+  // Whoever talks through a phone may be far from the keyboard. Its microphone
+  // was on, so it stays on to hear “carry on”. The one here stays off.
+  if (byPhone && waitingRequest) ui("resume");
 }
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
@@ -2539,13 +2661,20 @@ function finish(message, kind = "done", aloud = false) {
   placed = undefined;
   busy = waiting = false;
   if (holding === "interrupted") holding = "clicked";
+  // What it saved is always shown, so nobody has to look for it in Settings.
+  let shown = message;
+  if (learned.length && message && ["done", "reply"].includes(kind)) {
+    shown += "\n\n" + learned.join("\n");
+    kind = "reply";
+    learned = [];
+  }
   const speaks =
     aloud &&
     !lesson &&
     !!message &&
     !!spokenAway() &&
     ["done", "reply"].includes(kind);
-  end(kind, message, speaks);
+  end(kind, shown, speaks);
   ui("busy", false);
   if (speaks) sayAnswer(message);
   else if (!speech) hush();
@@ -3846,22 +3975,11 @@ function connect() {
     }),
     localVoice: mode === "chatgpt" && !!config.localVoice,
     language: languageCode(config.language),
-    preferences: [
-      languageInstructions(config.language),
-      config.preferences,
-      canHearComputer()
-        ? "You can’t hear what this computer plays, such as a video, music or a call, unless you call hear_computer. Call it if they ask about that sound or whether you can hear it, even if it didn’t work before. Never guess what was said in it."
-        : "You only get what the person says. You can’t hear what this computer plays, such as a video, music or a call. If they ask, say so. Never guess what was said in it.",
-      spokenAway() &&
-        "Your answers are also read out loud. Write the whole answer in one language, in its usual script, and never switch partway. Start with the result, in one or two short plain sentences. When a task is finished, say what you did. If you can’t tell what the person means and a wrong guess would be hard to undo, ask one short question instead.",
-      windowOnly.active &&
-        "Only the selected window is shared. Use single native buttons at their centers, plain text or navigation keys. Use Page Up and Page Down to scroll. No global shortcuts, pointer gestures, app launches, clipboard or recording.",
-    ]
-      .filter(Boolean)
-      .join("\n"),
+    preferences: aboutThem(mode),
     cancel,
     working: () => busy,
     ...(canHearComputer() && { hear: hearComputer }),
+    ...(learns() && { saveNote: (args) => saveNote(args, client) }),
     shortcuts,
     // Only current, final local transcripts reach this hook. Consume Stop
     // before remembering a request, running a workflow or taking a picture.
@@ -3869,6 +3987,11 @@ function connect() {
       if (spokenStop(text)) {
         stop();
         return tr("Stopped");
+      }
+      // The same as the button. It ends this turn before it starts.
+      if (waitingRequest && spokenCarry(text)) {
+        carryOn("carry");
+        return tr("Working");
       }
       if (learningCommand(text)) {
         request = null;
@@ -3937,7 +4060,9 @@ function connect() {
       if (guard.unfinished && /^done[.!]?$/i.test(message))
         return stop("Paused · The target changed. Ask again.");
       // After doing something, a few words are enough. An answer stays open.
-      const end = () =>
+      const end = () => {
+        const asked =
+          !quick(message) && !lesson && !ranHere(request) && request?.text;
         finish(
           tr(message),
           acted && message.length <= 48 && !/[\n?]|^Paused\b/.test(message)
@@ -3945,6 +4070,9 @@ function connect() {
             : "reply",
           !quick(message),
         );
+        // Saving can wait. The person can’t.
+        if (asked) setImmediate(keepRecent, asked, tr(message));
+      };
       // A workflow stopped at the step it couldn't confirm. That stays so.
       if (!guard.uncertain || lesson || ranHere(request)) return end();
       const token = epoch;
@@ -4552,6 +4680,11 @@ ipcMain.on("next", (event, act, updateRequest) => {
   if (event.sender !== bar?.webContents || typeof act !== "string") return;
   if (act === "update" || act === "dismiss") {
     hush();
+    // “Stop” under a pause. The phone's microphone may be waiting for more.
+    if (updateRequest === undefined && waitingRequest) {
+      if (voice) return stop();
+      forgetPause();
+    }
     if (updateRequest !== updateSequence) return;
     const answer = confirmUpdate;
     confirmUpdate = null;
@@ -4597,7 +4730,11 @@ ipcMain.on("next", (event, act, updateRequest) => {
     // Then do what they asked for.
     act = "retry";
   }
-  if (act !== "retry" && act !== "carry") return;
+  if (act === "retry" || act === "carry") return carryOn(act);
+});
+function carryOn(act) {
+  if (act === "carry" && waitingRequest) request = waitingRequest;
+  forgetPause();
   // A stale retry for a local lesson must not reopen the microphone.
   if (lesson || request === null) return;
   // A live conversation has no words to repeat.
@@ -4631,7 +4768,7 @@ ipcMain.on("next", (event, act, updateRequest) => {
           text,
     number,
   );
-});
+}
 async function run(input, command) {
   hush();
   if (desktopCommand(input))

@@ -53,6 +53,7 @@ class ScreensTest {
         set("visit", null)
         set("listening", false)
         set("reply", "")
+        set("carry", "")
         set("said", "")
         set("wantsScreen", false)
         set("refused", false)
@@ -100,6 +101,23 @@ class ScreensTest {
         set("reply", "You’re \$205 over this month, mostly on groceries.")
         set("listening", false)
         draw("reply") { assertTrue("What changed in my budget?" in it.words()) }
+    }
+
+    @Test
+    fun `a paused request can go on from here`() {
+        known()
+        set("step", Remote.Step.CONNECTED)
+        set("listening", true)
+        set("said", "Paused. You took over.")
+        draw("paused-none") { assertTrue("Carry on" !in it.words()) }
+        set("carry", "Carry on")
+        draw("paused") { assertTrue(it.button("Carry on").isEnabled) }
+        draw("paused") { it.button("Carry on").performClick() }
+        // One touch is enough, and the button is gone at once.
+        assertEquals("", Remote.carry)
+        set("carry", "Carry on")
+        set("wantsScreen", true)
+        draw("paused-screen") { assertTrue("Carry on" in it.words()) }
     }
 
     @Test

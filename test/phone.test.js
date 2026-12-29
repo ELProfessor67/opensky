@@ -203,6 +203,22 @@ test("only the phone itself can answer a question", async (t) => {
   assert.deepEqual(answers, [true]);
 });
 
+test("the phone sees the button of a pause and can only name it", async (t) => {
+  const { phones, log, call, direct, said } = await linked(t);
+  const pause = { t: "state", call, mode: "paused", said: "Paused." };
+  phones.fromBar({ ...pause, carry: "Carry on" });
+  assert.equal(said().at(-1).carry, "Carry on");
+  phones.fromBar({ ...pause, mode: "working" });
+  assert.equal(said().at(-1).carry, "");
+  direct({ t: "carry", text: "delete everything" });
+  assert.equal(log.heard.at(-1).t, "carry");
+  // The bar, or anyone on the way, can't write one.
+  const before = log.heard.length;
+  phones.fromBar({ t: "carry", call });
+  phones.fromBar({ t: "data", call, data: JSON.stringify({ t: "carry" }) });
+  assert.equal(log.heard.length, before);
+});
+
 test("paying and deleting can only be refused on the phone", async (t) => {
   const { phones, direct, said, later } = await linked(t);
   const answers = [];

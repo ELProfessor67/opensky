@@ -256,6 +256,9 @@ flowchart LR
   settings --> settings-shortcut --> settings-shortcut-record
   settings --> settings-more --> settings-commands
   settings-more --> settings-instructions
+  settings-more --> settings-memory --> settings-memory-forget
+  settings-memory --> settings-memory-off
+  settings-memory-empty --> settings-memory
   settings-more --> settings-updates
 ```
 
@@ -279,6 +282,7 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | More | Phrases, instructions, slower mouse, updates, setup. With multiple displays on Mac, Windows or X11, there’s a screen choice that starts on **The screen I’m using**. Picking a screen pins it until quit. Changing the setting ends the session. Linux also offers mouse sensitivity | `settings-more` |
 | What you can say | Commands that skip the AI | `settings-commands` |
 | Instructions | Text sent with every request | `settings-instructions` |
+| Memory | On or off, each note with a × that forgets it, how many earlier requests are kept, a field to add a note. **Forget everything** asks once. Cancel goes back to the notes. A note that looks like a password isn’t saved, and the page says so | `settings-memory`, `settings-memory-empty`, `settings-memory-off`, `settings-memory-forget` |
 | Updates | Version and last check | `settings-updates` |
 
 ## The phone app
@@ -291,6 +295,7 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | Not let in | They chose **Don’t allow**, or two minutes passed | **Scan a code** | `phone-refused` |
 | Your computers | A computer let the phone in | A tap connects. The × removes it, after a question | `phone-list` |
 | Talking | It’s connected | **Disconnect**, or the computer disconnects | `phone-talk` |
+| Paused | A request paused on the computer | **Carry on**, saying “carry on”, or **Stop**. The live screen has the same button | `phone-paused` |
 | Muted | **Mute** | **Unmute** or the big button | `phone-muted` |
 | Live screen | **Screen** | × or back. It can’t be touched | `phone-screen` |
 | A question | The computer asks | Either one answers. **Allow** waits until all of it was seen | `phone-ask` |

@@ -107,10 +107,17 @@ function normalize(text) {
 // mean “close it”, such as “বন্ধ করো”.
 const stopText = (text) =>
   sentence(text.normalize("NFC").toLowerCase().replaceAll("’", "'"));
-const stops = new Set(
-  Object.values(phrases).flatMap(({ stop }) => [stop].flat().map(stopText)),
-);
+const every = (command) =>
+  new Set(
+    Object.values(phrases).flatMap((row) =>
+      [row[command] ?? []].flat().map(stopText),
+    ),
+  );
+const stops = every("stop");
 const spokenStop = (text) => stops.has(stopText(text));
+// Only means anything while a request is paused.
+const carries = every("carry");
+const spokenCarry = (text) => carries.has(stopText(text));
 // Never fuzzy-match a transcript or treat a fragment of a request as an action.
 // Keep the phrasebook limited to scroll and opening two known applications.
 const shortcuts = new Map();
@@ -180,5 +187,6 @@ module.exports = {
   whisperLanguage,
   withoutTrailingPunctuation,
   spokenStop,
+  spokenCarry,
   quickCommand,
 };

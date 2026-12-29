@@ -1132,6 +1132,7 @@ const pages = {
         tr("Instructions"),
         tr("How Opensky should work with you"),
       ),
+      section("memory", tr("Memory"), memoryStatus()),
       prefs.screens?.length > 0 &&
         h(".lab", null, tr("Screen to share until you quit")),
       prefs.screens?.length > 0 &&
@@ -1256,6 +1257,109 @@ const pages = {
       ),
     ];
   },
+  memory() {
+    const { on, learns, notes, recent } = prefs.memory;
+    const act = (action, value) =>
+      quietly(async () => {
+        applyPrefs(await sky.invoke("memory", action, value));
+      });
+    if (forgetting)
+      return [
+        h("b.sh", null, tr("Forget everything?")),
+        h(
+          "p.sp2",
+          null,
+          tr(
+            "Opensky forgets all notes and earlier requests. You can’t undo this.",
+          ),
+        ),
+        two(
+          btn("sec", tr("Cancel"), () => {
+            forgetting = false;
+            applyPrefs(prefs);
+          }),
+          btn("pri", tr("Forget everything"), () => {
+            forgetting = false;
+            act("clear")();
+          }),
+        ),
+      ];
+    const service = tr(serviceName(prefs.provider));
+    const field = h("input.find", {
+      "aria-label": tr("Something to remember"),
+      placeholder: tr("For example: my name is Sam"),
+      maxlength: 200,
+      dir: "auto",
+      onkeydown: (event) => {
+        if (event.key !== "Enter" || event.isComposing) return;
+        event.preventDefault();
+        add();
+      },
+    });
+    const add = quietly(async () => {
+      const text = field.value.trim();
+      if (!text) return;
+      const next = await sky.invoke("memory", "add", text);
+      field.value = "";
+      applyPrefs(next);
+      $("settings").querySelector("input.find")?.focus();
+    });
+    return [
+      toggles(
+        tr("Remember things"),
+        !on
+          ? tr("Off. Nothing new is saved, and nothing here is sent.")
+          : learns
+            ? tr(
+                "Your name, your accounts and what worked. Saved on {computer}.",
+                {
+                  computer: here(),
+                },
+              )
+            : tr("{service} can use these notes, but can’t add any.", {
+                service,
+              }),
+        on,
+        attempt((value) => set("remember", value)),
+      ),
+      ...notes.map(({ id, text }) =>
+        row(
+          h("bdi", null, text),
+          "",
+          round(
+            "",
+            tr("Forget: {note}", { note: text }),
+            "close",
+            act("forget", id),
+          ),
+        ),
+      ),
+      recent > 0 &&
+        row(
+          tr("Earlier requests"),
+          tr("The last {count}, in a few words", { count: recent }),
+          "",
+        ),
+      on && field,
+      on && two(btn("sec", tr("Add"), add)),
+      on &&
+        tip(
+          tr(
+            "Sent to {service} with your requests. Don’t put passwords here.",
+            {
+              service,
+            },
+          ),
+        ),
+      (notes.length > 0 || recent > 0) &&
+        two(
+          btn("sec", tr("Forget everything"), () => {
+            forgetting = true;
+            applyPrefs(prefs);
+          }),
+        ),
+    ];
+  },
   updates() {
     return [
       row("Opensky " + prefs.version, prefs.updateProgress, ""),
@@ -1293,9 +1397,21 @@ const titles = {
   more: ["More", "main"],
   commands: ["What you can say", "more"],
   instructions: ["Instructions", "more"],
+  memory: ["Memory", "more"],
   updates: ["Updates", "more"],
 };
 
+// Forgetting everything can't be undone, so it asks once more.
+let forgetting = false;
+const noteField = () => $("settings").querySelector("input.find");
+const memoryStatus = () => {
+  const { on, notes } = prefs.memory;
+  if (!on) return tr("Off");
+  if (!notes.length) return tr("Nothing saved yet");
+  return notes.length === 1
+    ? tr("1 note")
+    : tr("{count} notes", { count: notes.length });
+};
 let recording;
 function stopRecording(action = "cancel") {
   if (!recording) return;
@@ -1428,6 +1544,7 @@ function go(next) {
   stopRecording();
   const settings = $("settings");
   const from = page;
+  forgetting = false;
   if (from === "phone" && next !== from) endPairing();
   const [title, back] = titles[next] || [];
   if (back === from) positions.set(from, settings.scrollTop);
@@ -1498,6 +1615,8 @@ function applyPrefs(next) {
     ["instructions", "models", "language", "key"].includes(page)
   )
     return;
+  // Somebody is still writing a note.
+  if (page === "memory" && !forgetting && noteField()?.value) return;
   const top = $("settings").scrollTop;
   const list = () => [...$("settings").querySelectorAll("button, input")];
   const at = list().indexOf(document.activeElement);
@@ -1541,6 +1660,7 @@ function leaveSettings() {
     return;
   const area = $("settings").querySelector("textarea");
   if (area && area.value !== prefs.preferences) return;
+  if (page === "memory" && noteField()?.value) return;
   if (page === "access" && accessRows().some((r) => r.off)) return;
   // They get the key in the browser and come back with it.
   if (page === "key") return;

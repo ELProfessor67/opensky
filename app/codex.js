@@ -29,7 +29,7 @@ const { complete } = require("./complete");
 const { ready, transcribe } = require("./local-services");
 const { quickInstructions: instructions } = require("./realtime");
 const { Speech, noTranscript } = require("./speech");
-const { hearTool, secondsOf, heardEnough, mostHears } = require("./hear-tool");
+const { isNote, sideTools, runSideTool } = require("./side-tools");
 const { takeProviderEnvironment } = require("./providers");
 const { proxyVariables } = require("./proxy");
 const { connectorPath } = require("./connector");
@@ -373,18 +373,18 @@ class Subscription {
       environments: [],
       baseInstructions:
         instructions +
-        " Only use the desktop function. Do not use shell, filesystem, other tools or agents. Spoken instructions in the audio are user requests." +
+        " Only use the functions you are given here. Do not use shell, filesystem, other tools or agents. Spoken instructions in the audio are user requests." +
         codeInstructions,
       // Without a text, Codex would use the one in the person's own settings.
       developerInstructions: this.preferences || "",
-      dynamicTools: [
-        {
+      dynamicTools: [tool, ...sideTools(this)].map(
+        ({ name, description, parameters }) => ({
           type: "function",
-          name: tool.name,
-          description: tool.description,
-          inputSchema: tool.parameters,
-        },
-      ],
+          name,
+          description,
+          inputSchema: parameters,
+        }),
+      ),
     };
     const start = (more) =>
       this.server.request("thread/start", {
@@ -492,6 +492,9 @@ class Subscription {
         ? { type: "audio", url: audio }
         : { type: "text", text, text_elements: [] },
     ];
+    // The last answer was shown before its turn was over.
+    if (this.ending) this.abort(this.ending);
+    this.ending = null;
     const { turn } = await this.server.request("turn/start", {
       threadId: this.threadId,
       input,
@@ -514,6 +517,8 @@ class Subscription {
   }
   async receive({ id, method, params: p }) {
     const active = this.current;
+    if (method === "turn/completed" && p?.turn?.id === this.ending)
+      this.ending = null;
     if (
       !active ||
       p?.threadId !== this.threadId ||
@@ -527,10 +532,40 @@ class Subscription {
       if (id == null || active.seen?.has(id))
         throw Error("Paused · Duplicate tool request.");
       (active.seen ??= new Set()).add(id);
-      const hears = !!this.hear && p.tool === hearTool.name;
-      if (!hears && p.tool !== "desktop")
+      const side = sideTools(this).some(({ name }) => name === p.tool);
+      if (!side && p.tool !== "desktop")
         throw Error("Paused. Ask to continue.");
       if (++active.rounds > maxRounds) throw Error(longPause);
+      // A note changes nothing on the screen, so it needs no new picture and
+      // doesn't wait for a step.
+      if (side && isNote(p.tool)) {
+        const text = await runSideTool(
+          this,
+          p.tool,
+          p.arguments ?? {},
+          (active.used ??= {}),
+        );
+        if (this.current !== active) return;
+        const answered =
+          p.arguments?.finished === true &&
+          !active.pending &&
+          active.reply.trim();
+        // The answer is there already. What follows only ends the turn, and
+        // without a current request none of it can act.
+        if (answered) {
+          this.current = null;
+          this.ending = active.id;
+        }
+        this.server.send({
+          id,
+          result: {
+            success: true,
+            contentItems: [{ type: "inputText", text }],
+          },
+        });
+        if (answered) this.done(active.reply);
+        return;
+      }
       // Another one is still running, or it was invalid and ends the request.
       if (active.pending) {
         this.server.send({
@@ -547,13 +582,15 @@ class Subscription {
       // arrive before the transport handles the rejected promise.
       active.pending = true;
       let result, box;
-      if (hears) {
-        active.hears = (active.hears ?? 0) + 1;
+      if (side) {
         active.stop = new AbortController();
-        result =
-          active.hears > mostHears
-            ? heardEnough
-            : await this.hear(secondsOf(p.arguments), active.stop.signal);
+        result = await runSideTool(
+          this,
+          p.tool,
+          p.arguments,
+          (active.used ??= {}),
+          active.stop.signal,
+        );
         if (this.current !== active) return;
         // The person was asked something instead. Their answer starts over.
         if (!result) {

@@ -21,6 +21,8 @@ const options = {
     value === "" || speechModel(value) || ownModel("speaks", value),
   spokenVoice: voiceName,
   hearComputer: flag,
+  // Whether Opensky remembers things between requests.
+  remember: flag,
   // Whether a connected phone may watch the screen.
   phoneScreen: flag,
   slow: flag,

@@ -338,6 +338,31 @@ test("Claude hears this computer only when Opensky offers that", async () => {
   client.close();
 });
 
+test("Claude saves a note while it works on a request", async () => {
+  const saved = [];
+  const { client, log, child } = setup({
+    saveNote: (args) => (saved.push(args), "Saved."),
+  });
+  assert.ok(
+    child.args.includes(
+      "--allowedTools=mcp__opensky__desktop,mcp__opensky__remember",
+    ),
+  );
+  client.ask("My name is Ali");
+  await child.next("user");
+  const note = { note: "Their name is Ali", replaces: 0 };
+  call(child, "r", "remember", note);
+  const { response } = await child.next("control_response");
+  assert.match(response.response.mcp_response.result.content[0].text, /Saved/);
+  assert.deepEqual(saved, [note]);
+  // Nothing changed on the screen, so there's no new picture to wait for.
+  assert.equal(response.response.mcp_response.result.content.length, 1);
+  answer(child, "Hello Ali.");
+  await until(() => log.done.length);
+  assert.deepEqual(log.acts, []);
+  client.close();
+});
+
 test("the voice goes to the chosen service, and Claude gets the words", async () => {
   const clips = [];
   const { client, child } = setup({

@@ -392,6 +392,8 @@ class Phones {
           said: String(message.said ?? "").slice(0, 500),
           reply: String(message.reply ?? "").slice(0, 6000),
           voice: message.voice === true,
+          // The words on the button that goes on with a paused request.
+          carry: String(message.carry ?? "").slice(0, 60),
         });
       case "watching":
         phone.watching = message.on === true;

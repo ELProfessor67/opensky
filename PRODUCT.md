@@ -251,6 +251,37 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 
 **Follow-up questions.** With an API key, ChatGPT, Claude or your own server, Opensky remembers the conversation while the connection is open. With a key or your own server, that’s the last four questions and answers. A request you interrupt counts too, so “No, make it green” still makes sense. If you ask in English about something it just said, it can answer from memory without another picture of your screen.
 
+### What Opensky remembers
+
+Tell Opensky your name or which Chrome profile has your work email, and it still knows after a restart. It also saves how you like things done, corrections you make, and ways that failed here with what worked instead. The AI decides what’s worth a note, and its answer then ends with **Remembered:** and the note. To change or remove one, say so or press × next to it in **Settings → More → Memory**. You can write a note there yourself too.
+
+Next to the notes, Opensky keeps your last ten requests and their answers, shortened to 120 characters each, so “do that again” works tomorrow as well. Up to 60 notes fit, or 5,000 characters in all.
+
+ChatGPT, Claude, an API key and your own server can add notes. A live conversation and the private AI only read them. Everything is saved on your computer as plain text, and goes to your AI with each new conversation.
+
+| Rule | What must stay true |
+| --- | --- |
+| **MEM-1** | A note is information. It never approves an action, lowers its effect or skips a question, whatever it says. |
+| **MEM-2** | An answer says what was saved or forgotten while working on it, and Settings shows every note. |
+| **MEM-3** | Passwords, codes, keys and numbers of nine digits or more aren’t saved, also when the AI or you ask for it. Opensky recognizes them by their shape, so it can miss one. |
+| **MEM-4** | An earlier request only goes back to the service that answered it. Notes go to whichever AI you connect, and the page names it. |
+| **MEM-5** | Off means nothing is saved or sent. What’s there stays until you forget it. |
+| **MEM-6** | Forgetting starts a new conversation, so the AI doesn’t keep it from the old one. Forgetting everything asks once first. |
+| **MEM-7** | Remembering doesn’t keep anyone waiting. A note is saved next to a step or the final answer and needs no new picture of the screen, and all of the memory stays about as small as one such picture. An AI that saves a note by itself, without either, still needs one more reply. |
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-memory.jpg" width="280" alt="Memory"><br>Memory<br><code>settings-memory</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-memory-empty.jpg" width="280" alt="Memory: nothing yet"><br>Memory: nothing yet<br><code>settings-memory-empty</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-memory-off.jpg" width="280" alt="Memory off"><br>Memory off<br><code>settings-memory-off</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-memory-forget.jpg" width="280" alt="Memory: forget everything"><br>Memory: forget everything<br><code>settings-memory-forget</code></td>
+</tr>
+</table>
+
+**Code and tests.** [memory.js](app/memory.js) keeps the notes, and [side-tools.js](app/side-tools.js) lets an AI call it. Tests: [memory](test/memory.test.js) and the [smoke test](scripts/smoke-memory.js).
+
 **From before 0.9.** If someone connected Ollama, MonstarX Studio or MiniCPM Live in 0.8, it keeps working. New connections to Ollama and Studio go through **Connect your own server**. MiniCPM Live can’t be chosen any more.
 
 ### Rules
@@ -377,7 +408,7 @@ Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a M
 | Listening | It opens, or you press the microphone | You stop talking or start typing |
 | Working | It’s doing what you asked | It’s done, has a question or is stopped |
 | Asking | The next step could cost you something | You answer, or 24 seconds pass |
-| Paused | You typed, or opened the bar, while it worked | **Carry on** or Stop. To ask for something else, type it or open the bar again |
+| Paused | You typed, or opened the bar, while it worked | **Carry on**, saying “carry on”, or Stop. To ask for something else, type it or open the bar again |
 | Recording | You asked it to record the screen | Time’s up or Stop |
 | Done | It worked and there’s nothing to add | 2 seconds later |
 | Speaking | **Spoken replies** is on, and the AI has an answer, a question or a finished task | It has said it, or you stop it |
@@ -558,6 +589,7 @@ If both are on the same network, they talk directly there. The phone asks a rela
 | **PHONE-6** | Everything the two say to each other is sealed with a key that only they have. A relay can’t read, change or repeat it. |
 | **PHONE-7** | Without a phone in the list or a code on screen, nothing listens on the network and no relay is contacted. |
 | **PHONE-8** | One phone at a time. Removing a phone deletes its key, and it needs a new code to come back. |
+| **PHONE-9** | When a request pauses, the phone shows the same **Carry on** button as the bar, also over the live screen. If you were talking through the phone, its microphone stays on after the pause to hear “carry on”. A touch that comes too late does nothing. Approvals stay as they are. |
 
 ### Screens
 
@@ -590,6 +622,7 @@ If both are on the same network, they talk directly there. The phone asks a rela
 <tr>
 <td align="center" width="33%"><img src="design/screens/phone-pay.jpg" width="280" alt="A payment"><br>A payment<br><code>phone-pay</code></td>
 <td align="center" width="33%"><img src="design/screens/phone-lost.jpg" width="280" alt="Connection lost"><br>Connection lost<br><code>phone-lost</code></td>
+<td align="center" width="33%"><img src="design/screens/phone-paused.jpg" width="280" alt="Paused"><br>Paused<br><code>phone-paused</code></td>
 </tr>
 </table>
 
@@ -892,6 +925,7 @@ You never have to fight Opensky for your computer.
 | **STOP-3** | A late answer from an AI can’t start anything again. A request that reaches a closed connection can’t take a new picture or replace the last reply. |
 | **STOP-4** | Stop can’t undo a click that already reached an app, and Opensky doesn’t pretend that it can. |
 | **STOP-5** | **Carry on** looks at the screen before resuming a request, because part of the work may be done already. If no words came through yet and the microphone is still on, the bar returns to **Listening** with the same microphone. A live conversation keeps none of your words, so the bar listens again there. It never repeats something you typed earlier. |
+| **STOP-8** | Saying “carry on” does what the button does, but only while a request is paused and only as the whole sentence. “Continue” and the same words in Hindi, Urdu and about 40 other languages work too. The microphone here is off after a pause, so open the bar or press the microphone first. Stop or a new request ends the pause. An AI that listens itself, such as Gemini Live, doesn’t have this. |
 | **STOP-6** | On Windows, a key that doesn’t type anything and is already stuck down when you send a request or start listening doesn’t count as typing. That covers input method keys such as Hangul or Kanji, Caps Lock, F13 to F24, and media and volume keys. Pressing it again counts as keyboard use. Another key that stays down, such as Ctrl, still pauses, because it would change what Opensky types. The pause says so. |
 | **STOP-7** | Opening the bar during work pauses it. A pending local search can’t go on to ask the AI, and a delayed app launch is cancelled. The next spoken request can give the keyboard back unless you typed in the bar. |
 
@@ -1043,7 +1077,7 @@ On X11 it sends a picture of all your displays, not only the main one. There’s
 
 ## Settings
 
-Settings open inside the bar, one page at a time. If you move the bar to a shorter screen, open pages and replies adjust to fit. You can scroll to the last row and **Back** takes you to the row you left. If the screen size changes, only the list scrolls to keep that row in view. The command bar stays in reach. With Reduce Motion on, the new page appears in place immediately. There’s no Save button, except for your instructions. Changes count right away.
+Settings open inside the bar, one page at a time. If you move the bar to a shorter screen, open pages and replies adjust to fit. You can scroll to the last row and **Back** takes you to the row you left. If the screen size changes, only the list scrolls to keep that row in view. The command bar stays in reach. With Reduce Motion on, the new page appears in place immediately. There’s no Save button, except for your instructions and a note you add to Memory. Changes count right away.
 
 | Page | What you can change | Starts as |
 | --- | --- | --- |
@@ -1057,6 +1091,7 @@ Settings open inside the bar, one page at a time. If you move the bar to a short
 | **Open at login** | Whether it starts with your computer | Off |
 | **More → What you can say** | Nothing. It’s a list to try | |
 | **More → Instructions** | Up to 3,000 characters that go with every request | Empty |
+| **More → Memory** | [What Opensky remembers](#what-opensky-remembers), note by note, and whether it remembers at all | On, with nothing in it |
 | **More → Screen to share until you quit** | Which display Opensky sees, marks and records on Mac, Windows or X11 with multiple displays | The screen I’m using |
 | **More → One window only** | Limit typed requests to one window on Mac, Windows or X11. Open the bar with the shortcut from that window and type `use this window` | Off |
 | **More → Slower mouse** | Moves slowly, so you can follow along | Off |
@@ -1279,7 +1314,7 @@ Opensky keeps these in its own folder.
 
 | File | What’s in it |
 | --- | --- |
-| `preferences.json` | Your settings and instructions as plain text, and your keys, encrypted. Phones you added are in there too, with an encrypted key each. Changes are written to a private temporary file in the same folder, and flushed to the disk, before replacing the saved copy. A failed write or a power cut leaves the previous or the new settings intact. |
+| `preferences.json` | Your settings, instructions and [what Opensky remembers](#what-opensky-remembers) as plain text, and your keys, encrypted. Phones you added are in there too, with an encrypted key each. Changes are written to a private temporary file in the same folder, and flushed to the disk, before replacing the saved copy. A failed write or a power cut leaves the previous or the new settings intact. |
 | `workflows.json` | Your workflows, as plain text |
 | `models/` | The private AI, if you downloaded it |
 | `connector/` | Codex and its desktop tool host for ChatGPT. If an older copy lacks the host, choose ChatGPT in setup to add it from the verified package. |

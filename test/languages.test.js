@@ -7,6 +7,7 @@ const {
   languageCatalog,
   languageInstructions,
   languageCode,
+  spokenCarry,
   spokenStop,
   whisperLanguage,
 } = require("../app/languages");
@@ -110,6 +111,27 @@ test("a spoken stop works in every language of the phrasebook, and only alone", 
     for (const other of [row.up, row.down, row.calculator, row.browser].flat())
       assert.equal(spokenStop(other), false, other);
   }
+});
+
+test("“carry on” counts only as the whole sentence, and never as another command", () => {
+  for (const text of [
+    "Carry on.",
+    "carry on",
+    "Continue!",
+    "जारी रखो।",
+    "कैरी ऑन",
+    "جاری رکھو۔",
+    "继续。",
+  ])
+    assert.ok(spokenCarry(text), text);
+  for (const text of ["Carry on to checkout", "Don’t carry on", "Stop", ""])
+    assert.equal(spokenCarry(text), false, text);
+  for (const { carry } of Object.values(phrases))
+    for (const word of [carry ?? []].flat()) {
+      assert.ok(spokenCarry(word), word);
+      assert.equal(spokenStop(word), false, word);
+      assert.equal(local(word), undefined, word);
+    }
 });
 
 test("Chinese commands accept either script without changing examples or matching fragments", () => {

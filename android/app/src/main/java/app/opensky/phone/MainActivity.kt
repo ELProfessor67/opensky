@@ -166,7 +166,7 @@ class MainActivity : Activity() {
         shown = name
         when (name.substringBefore(":")) {
             "ask" -> drawQuestion(Remote.question!!)
-            "screen" -> if (!same || Remote.picture == null) drawScreen()
+            "screen" -> if (!same || Remote.picture == null) drawScreen() else screenKeys()
             "talk" -> drawTalk()
             "connecting" ->
                 message(getString(R.string.connecting, Remote.name), "", look.quietButton(R.string.cancel) { Remote.hangUp() })
@@ -330,6 +330,8 @@ class MainActivity : Activity() {
         page.addView(look.middle(first, 17f, true).apply { setPadding(0, look.dp(36), 0, 0) })
         val text = ScrollView(this).apply { addView(look.middle(second, 15f, false)) }
         page.addView(text, LinearLayout.LayoutParams(-1, 0, 1.6f))
+        if (Remote.carry.isNotEmpty())
+            page.addView(look.row(look.mainButton(Remote.carry) { Remote.carryOn() }).apply { setPadding(0, 0, 0, look.dp(20)) })
         page.addView(
             look.keys(
                 look.key(
@@ -350,6 +352,8 @@ class MainActivity : Activity() {
             ),
         )
     }
+
+    private var screenKeys: () -> Unit = {}
 
     private fun drawScreen() {
         val track = Remote.picture
@@ -373,6 +377,11 @@ class MainActivity : Activity() {
         val keys = look.floating()
         fun redraw() {
             keys.removeAllViews()
+            if (Remote.carry.isNotEmpty())
+                keys.addView(
+                    look.mainButton(Remote.carry) { Remote.carryOn() }.apply { setPadding(look.dp(20), 0, look.dp(20), 0) },
+                    LinearLayout.LayoutParams(-2, look.dp(54)).apply { setMargins(look.dp(5), 0, look.dp(5), 0) },
+                )
             keys.addView(
                 look.round(if (Remote.muted) R.drawable.ic_mic_off else R.drawable.ic_mic, getString(if (Remote.muted) R.string.unmute else R.string.mute), Remote.muted) {
                     Remote.mute()
@@ -389,6 +398,7 @@ class MainActivity : Activity() {
             keys.addView(look.round(R.drawable.ic_stop, getString(R.string.stop), true) { Remote.stop() })
         }
         redraw()
+        screenKeys = ::redraw
         page.addView(
             keys,
             FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = look.dp(14) },

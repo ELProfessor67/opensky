@@ -8,10 +8,10 @@ const { homedir, tmpdir } = require("node:os");
 const { delimiter, isAbsolute, join } = require("node:path");
 const { createInterface } = require("node:readline");
 const { Subscription } = require("./codex");
-const { hearTool } = require("./hear-tool");
 const { takeProviderEnvironment } = require("./providers");
 const { proxyVariables } = require("./proxy");
 const { quickInstructions } = require("./realtime");
+const { sideTools } = require("./side-tools");
 const { desktopTool } = require("./zoom");
 
 const missing = "Install Claude Code first, then connect Claude in Settings.";
@@ -327,7 +327,7 @@ class Claude extends Subscription {
       quickInstructions +
       " Only use the tools you are given.\n" +
       (callbacks.preferences || "");
-    mine.tools = [desktopTool(mine), ...(mine.hear ? [hearTool] : [])];
+    mine.tools = [desktopTool(mine), ...sideTools(mine)];
     super(key, mine, Transport);
   }
   async start() {
